@@ -348,3 +348,32 @@ paths = ["app/node/src/index.js", "app/python/src/app.py", "docs/examples/"]
 
 ---
 
+## Issue 13: Trivy Finds Vulnerabilities in Base Image and Python Packages (FIXED)
+
+### Symptom
+Trivy finds 60 HIGH vulnerabilities in Debian 13.8 base image packages (bsdutils, dpkg, libacl1, libblkid1, libc-bin, libc6, openssl, passwd, perl-base, util-linux) and 8 HIGH vulnerabilities in Python packages (jaraco.context, urllib3, wheel).
+
+### Root Cause
+The `python:3.11-slim` base image includes Debian packages with known vulnerabilities, and the Python requirements file pins outdated versions.
+
+### Fix Applied
+
+**Dockerfile** — Added `apt-get update && apt-get upgrade -y` to apply OS security updates:
+```dockerfile
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Apply OS security updates
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+```
+
+**requirements.txt** — Updated Python packages to fixed versions:
+- `requests`: 2.28.1 → 2.32.3 (pulls in urllib3 2.x with CVE fixes)
+- Added `jaraco.context==6.1.0` (fixes CVE-2026-23949)
+- Added `wheel==0.46.2` (fixes CVE-2026-24049)
+
+**Files changed:**
+- `app/Dockerfile` — Added OS security update step
+- `app/python/requirements.txt` — Updated requests, added jaraco.context and wheel
+
+---
+
