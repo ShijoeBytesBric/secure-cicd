@@ -4,7 +4,7 @@
 # - No secrets baked into image layers
 # - --no-cache-dir to avoid caching sensitive metadata
 
-FROM python:3.11-slim@sha256:7b88f758c77a77f123456789abcdef0123456789abcdef0123456789abcdef AS base
+FROM python:3.11-slim AS base
 
 WORKDIR /app
 

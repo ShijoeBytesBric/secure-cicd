@@ -1,0 +1,166 @@
+# Troubleshooting — Failed GitHub Actions Workflows
+
+This document covers known issues found in the `secure-cicd` pipeline, their root causes, and how they were fixed. If you're hitting a different error, share the full error from the Actions tab and this doc will be updated.
+
+---
+
+## Issue 1: Fake Docker Image Digest (FIXED)
+
+### Symptom
+`docker build` fails with:
+```
+failed to solve: rpc error: code = Unknown desc = failed to resolve source
+```
+or
+```
+pull access denied for python:3.11-slim@sha256:7b88f758...
+repository does not exist or may require 'docker login'
+```
+
+### Root Cause
+`app/Dockerfile` line 7 used a fake placeholder SHA:
+```dockerfile
+FROM python:3.11-slim@sha256:7b88f758c77a77f123456789abcdef0123456789abcdef0123456789abcdef AS base
+```
+This digest does not correspond to any real image, so Docker cannot pull it.
+
+### Fix
+Replaced with a standard tag (no pinned digest):
+```dockerfile
+FROM python:3.11-slim AS base
+```
+
+**File changed:** `app/Dockerfile`
+
+### Production Recommendation
+For production, pin to a real digest obtained from `docker pull python:3.11-slim` and `docker inspect`:
+```dockerfile
+FROM python:3.11-slim@sha256:<real-digest> AS base
+```
+
+---
+
+## Issue 2: AWS Resources Not Created (Common)
+
+### Symptom
+The `build` job fails at `Configure AWS credentials via OIDC` with:
+```
+Not authorized to perform sts:AssumeRoleWithWebIdentity
+```
+or
+```
+Could not assume role with OIDC
+```
+or
+```
+MalformedPolicyDocument
+```
+
+### Root Cause
+The IAM role `github-actions-role`, OIDC provider, ECR repository, and permissions policy do not exist in your AWS account yet. The workflow references `arn:aws:iam::674070576535:role/github-actions-role`, but that role hasn't been created.
+
+### Fix
+Follow the steps in `docs/pipeline-setup-checklist.md`:
+1. Create ECR repository `secure-cicd` in `us-east-1`
+2. Create OIDC identity provider `https://token.actions.githubusercontent.com` (audience `sts.amazonaws.com`)
+3. Create IAM policy `github-actions-ecr-push` from `.github/security/ecr-push-policy.json`
+4. Create IAM role `github-actions-role` with trust policy from `.github/security/ecr-push-trust-policy.json`
+5. Attach the policy to the role
+
+---
+
+## Issue 3: Egress Allowlist Blocking Gitleaks Binary Download (FIXED)
+
+### Symptom
+`Run gitleaks/gitleaks-action@...` fails with:
+```
+connect ECONNREFUSED 54.185.253.63:443
+Error: could not install gitleaks from https://github.com/zricethezav/gitleaks/releases/download/...
+```
+
+### Root Cause
+The `step-security/harden-runner` egress allowlist blocked GitHub's release CDN hosts that serve the gitleaks binary.
+
+### Fix
+Added `releases.githubusercontent.com:443`, `github-cloud.s3.amazonaws.com:443`, and `objects-production.global.ssl.fastly.net:443` to `allowed-endpoints` in all three workflow files.
+
+**Files changed:**
+- `.github/workflows/ci-secure.yml`
+- `.github/workflows/dependency-review.yml`
+- `.github/workflows/sbom.yml`
+
+---
+
+## Issue 4: Invalid Enum Value for dependency-review (FIXED)
+
+### Symptom
+`Review dependency changes` fails with:
+```
+Invalid enum value. Expected 'critical' | 'high' | 'moderate' | 'low', received 'CRITICAL,HIGH'
+```
+
+### Root Cause
+`fail-on-severity` was set to uppercase `'CRITICAL,HIGH'` but the `dependency-review-action` expects lowercase `'critical,high'`.
+
+### Fix
+Changed `fail-on-severity: 'CRITICAL,HIGH'` to `fail-on-severity: 'critical,high'` in `.github/workflows/dependency-review.yml`.
+
+---
+
+## Issue 5: Missing ECR Repository ARN Match (Common)
+
+### Symptom
+ECR push/pull operations fail with `RepositoryNotFoundException` or `AccessDenied`.
+
+### Root Cause
+The ECR repository doesn't exist in AWS, or its name/region/account ID doesn't match the ARN in `.github/security/ecr-push-policy.json`.
+
+### Fix
+1. Create the ECR repository `secure-cicd` in `us-east-1` (or your target region)
+2. Confirm the repository ARN matches: `arn:aws:ecr:us-east-1:674070576535:repository/secure-cicd`
+3. Update `.github/security/ecr-push-policy.json` if the region or account ID differs
+
+---
+
+## Issue 6: CODEOWNERS Blocks PR Merges (Informational)
+
+### Symptom
+Pull requests cannot be merged — review required from `@security-team`.
+
+### Root Cause
+`.github/CODEOWNERS` requires `@security-team` approval for all changes to `.github/`.
+
+### Fix
+This is intentional security behavior. Either:
+- Add `@security-team` as a real team in your GitHub org, or
+- Modify `.github/CODEOWNERS` to use your actual security approvers
+
+---
+
+## How to Diagnose a New Failure
+
+1. Go to **Actions** tab → select the failed run → click the failed job
+2. Scroll to the failing step and read the error message
+3. Match it against the issues above
+4. If it's not listed, share the full error output and this doc will be updated
+
+### Quick Reference: Common Error Patterns
+
+| Error Pattern | Likely Cause | Doc Section |
+|--------------|-------------|-------------|
+| `AssumeRoleWithWebIdentity` | IAM role/trust policy missing | Issue 2 |
+| `ECONNREFUSED` downloading binary | Egress allowlist too restrictive | Issue 3 |
+| `RepositoryNotFoundException` | ECR repo doesn't exist | Issue 5 |
+| `invalid_enum_value` | Wrong case in config value | Issue 4 |
+| `failed to resolve source` / digest error | Fake Docker image digest | Issue 1 |
+
+---
+
+## Files Modified for Fixes
+
+| File | Change |
+|------|--------|
+| `app/Dockerfile` | Removed fake image digest, using `python:3.11-slim` tag |
+| `.github/workflows/ci-secure.yml` | Added CDN hosts to egress allowlist; fixed misleading comment |
+| `.github/workflows/dependency-review.yml` | Fixed `fail-on-severity` to lowercase; added CDN hosts |
+| `.github/workflows/sbom.yml` | Added CDN hosts to egress allowlist |
