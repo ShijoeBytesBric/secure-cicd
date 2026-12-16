@@ -41,7 +41,7 @@ jobs:
           GITLEAKS_LICENSE_KEY: ${{ secrets.GITLEAKS_LICENSE_KEY }}
 
       - name: Run trufflehog (verified secrets only)
-        uses: trufflesecurity/trufflehog@3.5.0  # resolve to full commit SHA before prod
+        uses: trufflesecurity/trufflehog@v3.100.1  # resolve to full commit SHA before prod
         with:
           path: ./
           base: main
