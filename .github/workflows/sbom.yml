@@ -61,6 +61,18 @@ jobs:
     steps:
       - name: Harden runner (egress allowlist)
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab  # v2.24.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            api.github.com:443
+            objects.githubusercontent.com:443
+            github.com:443
+            releases.githubusercontent.com:443
+            github-cloud.s3.amazonaws.com:443
+            objects-production.global.ssl.fastly.net:443
+            codeload.github.com:443
+            registry-1.docker.io:443
+            production.cloudflare.docker.com:443
 
       - name: Checkout source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
