@@ -46,7 +46,7 @@ jobs:
           retention-days: 90
 
       - name: Attach SBOM to release (if release event)
-        uses: softprops/action-gh-release@v1  # resolve to full commit SHA before prod
+        uses: softprops/action-gh-release@v3  # resolve to full commit SHA before prod
         with:
           files: sbom.cyclonedx.json
         if: github.event_name == 'release'
