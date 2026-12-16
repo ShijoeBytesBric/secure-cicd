@@ -21,7 +21,7 @@ jobs:
       contents: read
     steps:
       - name: Harden runner (egress allowlist)
-        uses: step-security/harden-runner@1.2.3  # resolve to full commit SHA before prod
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab  # v2.24.0
         with:
           egress-policy: block
           allowed-endpoints: >
@@ -30,18 +30,18 @@ jobs:
             github.com:443
 
       - name: Checkout source
-        uses: actions/checkout@a81bbbf8653893c4e67da619e5022459e6491b68 # v4.1.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0  # full history required for gitleaks
 
       - name: Run gitleaks (git history + diff)
-        uses: gitleaks/gitleaks-action@v2.0.0  # resolve to full commit SHA before prod
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e  # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_LICENSE_KEY: ${{ secrets.GITLEAKS_LICENSE_KEY }}
 
       - name: Run trufflehog (verified secrets only)
-        uses: trufflesecurity/trufflehog@3.5.0  # resolve to full commit SHA before prod
+        uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71  # v3.100.1
         with:
           path: ./
           base: main
@@ -55,7 +55,7 @@ jobs:
       contents: read
     steps:
       - name: Harden runner (egress allowlist)
-        uses: step-security/harden-runner@1.2.3
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab  # v2.24.0
         with:
           egress-policy: block
           allowed-endpoints: >
@@ -66,10 +66,10 @@ jobs:
             pypi.org:443
 
       - name: Checkout source
-        uses: actions/checkout@a81bbbf8653893c4e67da619e5022459e6491b68 # v4.1.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Run Trivy filesystem scan (vuln, secret, license)
-        uses: aquasecurity/trivy-action@v0.36.0  # resolve to full commit SHA before prod
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with:
           scan-type: 'fs'
           scan-ref: '.'
@@ -80,7 +80,7 @@ jobs:
           output: 'trivy-results.sarif'
 
       - name: Upload Trivy results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@v3  # resolve to full commit SHA before prod
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
         with:
           sarif_file: 'trivy-results.sarif'
         if: always()
@@ -96,21 +96,21 @@ jobs:
       security-events: write
     steps:
       - name: Harden runner (egress allowlist)
-        uses: step-security/harden-runner@1.2.3
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab  # v2.24.0
 
       - name: Checkout source
-        uses: actions/checkout@a81bbbf8653893c4e67da619e5022459e6491b68 # v4.1.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3  # resolve to full commit SHA before prod
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
         with:
           languages: 'javascript,python'
 
       - name: Autobuild
-        uses: github/codeql-action/autobuild@v3  # resolve to full commit SHA before prod
+        uses: github/codeql-action/autobuild@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
 
       - name: Perform CodeQL analysis
-        uses: github/codeql-action/analyze@v3  # resolve to full commit SHA before prod
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
         with:
           category: '/language:javascript,python'
 
@@ -123,13 +123,13 @@ jobs:
       id-token: write
     steps:
       - name: Harden runner (egress allowlist)
-        uses: step-security/harden-runner@1.2.3
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab  # v2.24.0
 
       - name: Checkout source
-        uses: actions/checkout@a81bbbf8653893c4e67da619e5022459e6491b68 # v4.1.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Configure AWS credentials via OIDC
-        uses: aws-actions/configure-aws-credentials@v6.3.3  # resolve to full commit SHA before prod
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739  # v6.3.3
         with:
           role-to-assume: arn:aws:iam::674070576535:role/github-actions-role
           aws-region: us-east-1
@@ -142,21 +142,21 @@ jobs:
           docker build -t secure-cicd:${{ github.sha }} -f app/Dockerfile .
 
       - name: Scan built image with Trivy
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with:
           image-ref: 'secure-cicd:${{ github.sha }}'
           severity: 'CRITICAL,HIGH'
           exit-code: '1'
 
       - name: Scan built image for SBOM
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with:
           image-ref: 'secure-cicd:${{ github.sha }}'
           format: 'cyclonedx'
           output: 'sbom-image.cyclonedx.json'
 
       - name: Upload image SBOM as artifact
-        uses: actions/upload-artifact@v4  # resolve to full commit SHA before prod
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: sbom-image
           path: sbom-image.cyclonedx.json
