@@ -12,6 +12,9 @@ WORKDIR /app
 COPY app/python/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Apply OS security updates
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+
 # Copy application source
 COPY app/python/ ./app/python/
 

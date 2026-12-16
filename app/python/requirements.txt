@@ -1,3 +1,5 @@
 flask==2.3.3
-requests==2.28.1
+requests==2.32.3
 python-dotenv==1.0.0
+jaraco.context==6.1.0
+wheel==0.46.2
