@@ -27,6 +27,7 @@ jobs:
           allowed-endpoints: >
             api.github.com:443
             objects.githubusercontent.com:443
+            objects-origin.githubusercontent.com:443
             github.com:443
             releases.githubusercontent.com:443
             github-cloud.s3.amazonaws.com:443
