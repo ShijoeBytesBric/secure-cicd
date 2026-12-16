@@ -36,12 +36,4 @@ secretGroup = 2
 
 [allowlist]
 description = "Allowlisted files and patterns that are safe"
-
-[[allowlist.repositories]]
-path = "docs/examples/"
-
-[[allowlist.paths]]
-path = "app/node/src/index.js"
-
-[[allowlist.paths]]
-path = "app/python/src/app.py"
+paths = ["app/node/src/index.js", "app/python/src/app.py", "docs/examples/"]
