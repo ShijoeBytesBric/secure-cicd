@@ -255,6 +255,41 @@ permissions:
 
 ---
 
+## Issue 11: TruffleHog Fails When BASE and HEAD Are the Same (FIXED)
+
+### Symptom
+`Run trufflesecurity/trufflehog@...` fails with:
+```
+Error: BASE and HEAD commits are the same. TruffleHog won't scan anything.
+Error: Process completed with exit code 1.
+```
+
+### Root Cause
+The TruffleHog step used `base: main` and `head: HEAD`. On a push to `main`, both resolve to the same commit, so there's no diff to scan.
+
+### Fix
+Removed `base` and `head` from `.github/workflows/ci-secure.yml`. Without them, TruffleHog scans the filesystem at `path: ./` directly instead of comparing two git refs, which works for both push and pull_request events.
+
+**Before:**
+```yaml
+with:
+  path: ./
+  base: main
+  head: HEAD
+  extra_args: --only-verified --fail
+```
+
+**After:**
+```yaml
+with:
+  path: ./
+  extra_args: --only-verified --fail
+```
+
+---
+
+---
+
 ## Issue 10: Gitleaks Config Decoding Error (FIXED)
 
 ### Symptom
