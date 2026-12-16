@@ -82,6 +82,6 @@ jobs:
         if: always()
 
       - name: Attest build provenance (SLSA L1)
-        uses: actions/attest-build-provenance@v1  # resolve to full commit SHA before prod
+        uses: actions/attest-build-provenance@v4  # resolve to full commit SHA before prod
         with:
           subject-path: 'app/Dockerfile'
