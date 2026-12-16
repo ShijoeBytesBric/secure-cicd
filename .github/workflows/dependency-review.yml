@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Harden runner (egress allowlist)
-        uses: step-security/harden-runner@1.2.3
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab  # v2.24.0
         with:
           egress-policy: block
           allowed-endpoints: >
@@ -20,10 +20,10 @@ jobs:
             github.com:443
 
       - name: Checkout source
-        uses: actions/checkout@a81bbbf8653893c4e67da619e5022459e6491b68 # v4.1.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Dependency Review (blocks new/vulnerable deps)
-        uses: actions/dependency-review-action@v3  # resolve to full commit SHA before prod
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec  # v5.0.1
         with:
           fail-on-severity: 'CRITICAL,HIGH'
           fail-on-scopes: 'runtime'
