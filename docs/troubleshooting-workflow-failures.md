@@ -253,3 +253,38 @@ permissions:
   security-events: write
 ```
 
+---
+
+## Issue 10: Gitleaks Config Decoding Error (FIXED)
+
+### Symptom
+`Run gitleaks/gitleaks-action@...` fails with:
+```
+FTL Failed to load config error="2 error(s) decoding:
+\n* 'Allowlist.Paths[0]' expected type 'string', got unconvertible type 'map[string]interface {}', value: 'map[path:app/node/src/index.js]'
+\n* 'Allowlist.Paths[1]' expected type 'string', got unconvertible type 'map[string]interface {}', value: 'map[path:app/python/src/app.py]'"
+Error: File results.sarif does not exist
+```
+
+### Root Cause
+`.gitleaks.toml` used `[[allowlist.paths]]` table entries with `path = "..."` keys, but gitleaks v8.24.3 expects `allowlist.paths` to be a flat array of strings.
+
+### Fix
+Changed from table format to string array format in `.gitleaks.toml`:
+
+**Before:**
+```toml
+[[allowlist.paths]]
+path = "app/node/src/index.js"
+
+[[allowlist.paths]]
+path = "app/python/src/app.py"
+```
+
+**After:**
+```toml
+paths = ["app/node/src/index.js", "app/python/src/app.py", "docs/examples/"]
+```
+
+---
+
