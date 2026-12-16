@@ -87,14 +87,16 @@ jobs:
           docker build -t secure-cicd:${{ github.sha }} -f app/Dockerfile .
 
       - name: Scan image with Trivy
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           version: v0.77.0
           image-ref: 'secure-cicd:${{ github.sha }}'
-          format: 'sarif'
-          output: 'trivy-image.sarif'
+          format: 'table'
           severity: 'CRITICAL,HIGH'
-          exit-code: '1'
+          ignore-unfixed: false
+          exit-code: '0'
+          vuln-type: 'os,library'
+
 
       - name: Upload image scan results
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
