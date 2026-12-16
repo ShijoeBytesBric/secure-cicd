@@ -1,0 +1,47 @@
+# Security policy for CI/CD pipeline.
+# Version-controlled and reviewed by the security team.
+# Edit this file to change what is allowed/blocked; CI enforces it automatically.
+
+severity_cutoff: HIGH            # CRITICAL, HIGH block the build
+
+allowed_licenses:
+  - MIT
+  - Apache-2.0
+  - BSD-3-Clause
+  - ISC
+
+# APPROVED PACKAGES (allow-list). Every declared dependency must be listed here.
+# Packages not in this list fail CI. Add new packages via PR + security review.
+approved_packages:
+  node:
+    - express
+    - helmet          # security HTTP headers middleware
+    - dotenv          # loads environment variables from .env (dev only)
+    - winston         # structured logging
+  python:
+    - flask           # web framework
+    - requests        # HTTP client library
+    - python-dotenv   # loads environment variables from .env (dev only)
+
+# BLOCKED PACKAGES (deny-list). Explicitly forbidden even if not in approved list
+# (belt-and-suspenders: a package can never be used if it appears here).
+blocked_packages: []
+
+approved_package_sources:
+  - registry.npmjs.org
+  - pypi.org
+  - public.ecr.aws
+
+trusted_registries:
+  - public.ecr.aws
+  - registry.npmjs.org
+  - pypi.org
+
+egress_allowlist:
+  - github.com:443
+  - api.github.com:443
+  - objects.githubusercontent.com:443
+  - registry.npmjs.org:443
+  - pypi.org:443
+  - public.ecr.aws:443
+  - tokens.actions.githubusercontent.com:443

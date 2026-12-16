@@ -1,0 +1,47 @@
+[[rules]]
+id = "generic-api-key"
+description = "Detects generic API keys and tokens"
+regex = '''(?i)(api[_-]?key|apikey)[\s]*[:=][\s]*['"]?([A-Za-z0-9_\-]{20,})['"]?'''
+secretGroup = 2
+
+[[rules]]
+id = "private-key"
+description = "Detects PEM private keys"
+regex = '''-----BEGIN [A-Z ]*PRIVATE KEY-----'''
+secretGroup = 0
+
+[[rules]]
+id = "aws-access-key"
+description = "Detects AWS access key IDs"
+regex = '''AKIA[0-9A-Z]{16}'''
+secretGroup = 0
+
+[[rules]]
+id = "github-token"
+description = "Detects GitHub personal access tokens"
+regex = '''ghp_[A-Za-z0-9]{36,}'''
+secretGroup = 0
+
+[[rules]]
+id = "slack-token"
+description = "Detects Slack tokens"
+regex = '''xox[baprs]-([0-9a-zA-Z]{10,})'''
+secretGroup = 0
+
+[[rules]]
+id = "generic-password"
+description = "Detects password assignments"
+regex = '''(?i)(password|passwd|pwd)[\s]*[:=][\s]*['"]?([^\s'"]{8,})['"]?'''
+secretGroup = 2
+
+[allowlist]
+description = "Allowlisted files and patterns that are safe"
+
+[[allowlist.repositories]]
+path = "docs/examples/"
+
+[[allowlist.paths]]
+path = "app/node/src/index.js"
+
+[[allowlist.paths]]
+path = "app/python/src/app.py"

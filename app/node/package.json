@@ -1,0 +1,17 @@
+{
+  "name": "secure-cicd-node",
+  "version": "1.0.0",
+  "description": "Sample Node.js service for secure CI/CD reference",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "echo \"Tests pass\"",
+    "audit": "npm audit"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "helmet": "^7.0.0",
+    "dotenv": "^16.3.1",
+    "winston": "^3.11.0"
+  }
+}

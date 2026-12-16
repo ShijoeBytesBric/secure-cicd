@@ -1,0 +1,29 @@
+name: Dependency Review
+
+on: [pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-review:
+    name: Review dependency changes
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden runner (egress allowlist)
+        uses: step-security/harden-runner@1.2.3
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            api.github.com:443
+            objects.githubusercontent.com:443
+            github.com:443
+
+      - name: Checkout source
+        uses: actions/checkout@a81bbbf8653893c4e67da619e5022459e6491b68 # v4.1.1
+
+      - name: Dependency Review (blocks new/vulnerable deps)
+        uses: actions/dependency-review-action@v3  # resolve to full commit SHA before prod
+        with:
+          fail-on-severity: 'CRITICAL,HIGH'
+          fail-on-scopes: 'runtime'

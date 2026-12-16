@@ -1,0 +1,4 @@
+*       @security-team
+.github/ @security-team
+.github/workflows/ @security-team
+.github/security/ @security-team

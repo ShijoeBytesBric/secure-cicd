@@ -1,0 +1,17 @@
+# Reviewed Trivy exceptions.
+# Each entry must include: VulnerabilityID, PkgName, Title, Reason, Owner, ExpiryDate.
+# Entries without all fields are rejected by the policy review process.
+
+- VulnerabilityID: CVE-2023-37920
+  PkgName: certifi
+  Title: "Accepted risk - legacy dependency, no fix available in pinned Python base"
+  Reason: "No patched version available for the pinned base image; mitigated by network egress restrictions"
+  Owner: "security-team"
+  ExpiryDate: "2025-12-31"
+
+- VulnerabilityID: CVE-EXAMPLE-0001
+  PkgName: example-package
+  Title: "Example accepted vulnerability for demonstration"
+  Reason: "Intentionally vulnerable package in sample app; see docs/remediation-guide.md"
+  Owner: "security-team"
+  ExpiryDate: "2025-12-31"
