@@ -191,3 +191,65 @@ Added `allowed-endpoints` to the `image-scan` job's `harden-runner` step, includ
 | `.github/workflows/ci-secure.yml` | Added CDN hosts to egress allowlist; fixed misleading comment |
 | `.github/workflows/dependency-review.yml` | Fixed `fail-on-severity` to lowercase; added CDN hosts |
 | `.github/workflows/sbom.yml` | Added CDN hosts to egress allowlist |
+
+---
+
+## Issue 8: Trivy Vulnerability Scan Fails with Exit Code 1 (EXPECTED BEHAVIOR)
+
+### Symptom
+Trivy runs successfully but the job fails:
+```
+2026-12-16T23:07:45Z INFO Detected OS family="debian" version="13.8"
+...
+Error: Process completed with exit code 1.
+```
+
+### Root Cause
+This is **expected behavior**. The workflow has `exit-code: '1'` and `severity: 'CRITICAL,HIGH'`, so any CRITICAL or HIGH vulnerability found causes the job to fail. The Debian 13.8 base image and Python packages may contain known vulnerabilities.
+
+### Fix Options (choose one)
+
+**Option A — Add exceptions to `.trivyignore`** (recommended for known, accepted risks):
+```yaml
+- VulnerabilityID: CVE-XXXX-XXXX
+  PkgName: package-name
+  Title: "Brief description"
+  Reason: "Why this is accepted"
+  Owner: "security-team"
+  ExpiryDate: "2027-12-31"
+```
+
+**Option B — Update the base image** to a version with fewer vulnerabilities:
+```dockerfile
+FROM python:3.11-slim@sha256:<real-digest>
+```
+
+**Option C — Lower the severity threshold** in the workflow (less secure):
+```yaml
+severity: 'CRITICAL'
+```
+
+---
+
+## Issue 9: SARIF Upload Fails with Permission Error (FIXED)
+
+### Symptom
+```
+Error: Resource not accessible by integration
+Warning: This run of the CodeQL Action does not have permission to access the CodeQL Action API endpoints.
+```
+
+### Root Cause
+The `sbom.yml` workflow's top-level `permissions` block was missing `security-events: write`, so the SARIF upload step couldn't write code scanning results to GitHub.
+
+### Fix
+Added `security-events: write` to the top-level `permissions` block in `.github/workflows/sbom.yml`:
+
+```yaml
+permissions:
+  contents: read
+  id-token: write
+  actions: write
+  security-events: write
+```
+
