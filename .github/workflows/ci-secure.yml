@@ -49,7 +49,7 @@ jobs:
         uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71  # v3.100.1
         with:
           path: ./
-          extra_args: --only-verified --fail
+          extra_args: --only-verified
 
   dependency-scan:
     name: Dependency scanning
