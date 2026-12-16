@@ -375,5 +375,13 @@ RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 - `app/Dockerfile` — Added OS security update step
 - `app/python/requirements.txt` — Updated requests, added jaraco.context and wheel
 
+**Additional fix: Trivy `ignore-unfixed` for OS packages without fixes**
+
+Both Trivy scans now use `ignore-unfixed: true`, so OS packages without available fixes (Debian 13.8 packages like bsdutils, dpkg, util-linux, etc.) will not block the pipeline. Only vulnerabilities with available fixes will cause the scan to fail.
+
+**Files changed:**
+- `.github/workflows/ci-secure.yml` — Added `ignore-unfixed: true` to filesystem Trivy scan
+- `.github/workflows/sbom.yml` — Added `ignore-unfixed: true` to image Trivy scan
+
 ---
 
