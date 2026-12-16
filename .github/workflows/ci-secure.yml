@@ -141,7 +141,7 @@ jobs:
           aws-region: us-east-1
           role-session-name: github-actions-${{ github.run_id }}
           role-duration-seconds: 3600
-          allowed-account-ids: 674070576535  # replace with your real AWS account ID
+          allowed-account-ids: 674070576535
 
       - name: Build Docker image
         run: |
