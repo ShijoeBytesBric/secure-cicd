@@ -23,7 +23,7 @@ jobs:
         uses: actions/checkout@a81bbbf8653893c4e67da619e5022459e6491b68 # v4.1.1
 
       - name: Dependency Review (blocks new/vulnerable deps)
-        uses: actions/dependency-review-action@v3  # resolve to full commit SHA before prod
+        uses: actions/dependency-review-action@v5  # resolve to full commit SHA before prod
         with:
           fail-on-severity: 'CRITICAL,HIGH'
           fail-on-scopes: 'runtime'
