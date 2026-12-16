@@ -283,7 +283,32 @@ with:
 ```yaml
 with:
   path: ./
-  extra_args: --only-verified --fail
+  extra_args: --only-verified
+```
+
+> **Note:** The `trufflesecurity/trufflehog` action adds `--fail` internally, so it should not be included in `extra_args`. Passing `--fail` twice causes: `flag 'fail' cannot be repeated`.
+
+---
+
+## Issue 12: TruffleHog Duplicate `--fail` Flag (FIXED)
+
+### Symptom
+`Run trufflesecurity/trufflehog@...` fails with:
+```
+trufflehog: error: flag 'fail' cannot be repeated, try --help
+Error: Process completed with exit code 1.
+```
+
+### Root Cause
+The `trufflesecurity/trufflehog` action automatically adds `--fail` to the trufflehog command. Passing `--fail` again in `extra_args` causes a duplicate flag error.
+
+### Fix
+Removed `--fail` from `extra_args` in `.github/workflows/ci-secure.yml`. Keep only `--only-verified`:
+
+```yaml
+with:
+  path: ./
+  extra_args: --only-verified
 ```
 
 ---
