@@ -156,7 +156,34 @@ This is intentional security behavior. Either:
 
 ---
 
-## Files Modified for Fixes
+## Issue 7: Trivy Binary Download Fails with Exit Code 7 (FIXED)
+
+### Symptom
+`Run aquasecurity/trivy-action@...` fails with:
+```
+aquasecurity/trivy info found version: 0.70.0 for v0.70.0/Linux/64bit
+Error: Process completed with exit code 7.
+```
+
+Exit code 7 from curl means "couldn't connect to host."
+
+### Root Cause
+Two problems:
+
+1. **`image-scan` job had `egress-policy: block` with NO `allowed-endpoints`** — this blocked ALL outbound traffic, so Trivy couldn't download its binary from GitHub Releases.
+
+2. **Missing CDN host `codeload.github.com`** — GitHub release downloads may redirect through `codeload.github.com`, which wasn't in the allowlist.
+
+### Fix
+Added `allowed-endpoints` to the `image-scan` job's `harden-runner` step, including Docker Hub hosts (`registry-1.docker.io`, `production.cloudflare.docker.com`) needed for `docker build`. Added `codeload.github.com:443` to all three workflow files' egress allowlists.
+
+**Files changed:**
+- `.github/workflows/sbom.yml` — added `allowed-endpoints` to `image-scan` job's `harden-runner`
+- `.github/workflows/sbom.yml` — added `codeload.github.com:443` to `sbom` job's `harden-runner`
+- `.github/workflows/ci-secure.yml` — added `codeload.github.com:443` to both `harden-runner` steps
+- `.github/workflows/dependency-review.yml` — added `codeload.github.com:443` to `harden-runner`
+
+---
 
 | File | Change |
 |------|--------|
