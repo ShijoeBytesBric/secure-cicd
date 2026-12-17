@@ -102,10 +102,14 @@ jobs:
           SEVERITY: ${{ inputs.severity }}
           IMAGE_RETENTION: ${{ inputs.artifact-retention-days }}
           SBOM_RETENTION: ${{ inputs.sbom-retention-days }}
+          ARTIFACT_NAME: ${{ inputs.artifact-name }}
+          SBOM_ARTIFACT_NAME: ${{ inputs.sbom-artifact-name }}
         run: |
           set -euo pipefail
           [[ "$IMAGE_NAME" =~ ^[a-z0-9]+([._/-][a-z0-9]+)*$ ]] || { echo "::error::image-name must be a valid lowercase Docker image name."; exit 2; }
           [[ "$IMAGE_TAG" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] || { echo "::error::image-tag is invalid."; exit 2; }
+          [[ "$ARTIFACT_NAME" =~ ^[A-Za-z0-9_.-]{1,128}$ ]] || { echo "::error::artifact-name is invalid."; exit 2; }
+          [[ "$SBOM_ARTIFACT_NAME" =~ ^[A-Za-z0-9_.-]{1,128}$ ]] || { echo "::error::sbom-artifact-name is invalid."; exit 2; }
           [[ -f "$DOCKERFILE" ]] || { echo "::error::Dockerfile not found: $DOCKERFILE"; exit 2; }
           [[ -d "$BUILD_CONTEXT" ]] || { echo "::error::Build context not found: $BUILD_CONTEXT"; exit 2; }
           [[ -n "$SEVERITY" ]] || { echo "::error::At least one Trivy severity is required."; exit 2; }
@@ -118,7 +122,7 @@ jobs:
           done
           [[ "$IMAGE_RETENTION" =~ ^[0-9]+$ ]] && (( IMAGE_RETENTION >= 1 && IMAGE_RETENTION <= 90 )) || { echo "::error::Image artifact retention must be between 1 and 90 days."; exit 2; }
           [[ "$SBOM_RETENTION" =~ ^[0-9]+$ ]] && (( SBOM_RETENTION >= 1 && SBOM_RETENTION <= 90 )) || { echo "::error::SBOM artifact retention must be between 1 and 90 days."; exit 2; }
-          echo "artifact_name=${{ inputs.artifact-name }}" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Build Docker image
         id: build-image
