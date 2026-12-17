@@ -60,10 +60,18 @@ jobs:
           files: sbom.cyclonedx.json
         if: github.event_name == 'release'
 
+  
   image-scan:
     name: Scan built image + attest provenance
     runs-on: ubuntu-latest
     needs: [sbom]
+
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+
     steps:
       - name: Harden runner (egress allowlist)
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab  # v2.24.0
