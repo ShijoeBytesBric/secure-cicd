@@ -1,0 +1,207 @@
+name: Reusable Security Checks
+
+on:
+  workflow_call:
+    inputs:
+      framework-ref:
+        description: "Git ref of secure-cicd containing the shared policy checker and tests. Pin to a release tag or commit SHA when consuming externally."
+        required: false
+        type: string
+        default: main
+      policy-file:
+        description: "Policy YAML path in the consumer repository."
+        required: false
+        type: string
+        default: .github/security/policy.yaml
+      node-package:
+        description: "Node.js package.json path. Set to an empty string to skip Node.js policy checks."
+        required: false
+        type: string
+        default: app/node/package.json
+      python-project:
+        description: "Python pyproject.toml path. Set to an empty string to skip Python policy checks."
+        required: false
+        type: string
+        default: app/python/pyproject.toml
+      codeql-languages:
+        description: "Comma-separated CodeQL language identifiers."
+        required: false
+        type: string
+        default: javascript,python
+      validate-python-lock:
+        description: "Run uv sync --locked in the configured Python project directory."
+        required: false
+        type: boolean
+        default: false
+      python-working-directory:
+        description: "Working directory for the optional uv lock validation."
+        required: false
+        type: string
+        default: app/python
+    secrets:
+      GITLEAKS_LICENSE_KEY:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scan:
+    name: Secret scanning
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner (egress audit)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+          allowed-endpoints: |
+            api.github.com:443
+            objects.githubusercontent.com:443
+            objects-origin.githubusercontent.com:443
+            github.com:443
+            releases.githubusercontent.com:443
+            github-cloud.s3.amazonaws.com:443
+            objects-production.global.ssl.fastly.net:443
+            codeload.github.com:443
+
+      - name: Checkout consumer source (full history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE_KEY: ${{ secrets.GITLEAKS_LICENSE_KEY }}
+
+      - name: Run TruffleHog (verified secrets only)
+        uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
+        with:
+          path: ./
+          extra_args: --only-verified
+
+  dependency-scan:
+    name: Dependency and package-policy scanning
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Harden runner (egress audit)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+          allowed-endpoints: |
+            api.github.com:443
+            objects.githubusercontent.com:443
+            objects-origin.githubusercontent.com:443
+            github.com:443
+            releases.githubusercontent.com:443
+            github-cloud.s3.amazonaws.com:443
+            objects-production.global.ssl.fastly.net:443
+            codeload.github.com:443
+
+      - name: Checkout consumer source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Checkout secure-cicd framework tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ShijoeBytesBric/secure-cicd
+          ref: ${{ inputs.framework-ref }}
+          path: .secure-cicd
+
+      - name: Test shared package-policy checker
+        env:
+          PYTHONPATH: .secure-cicd
+        run: python -m unittest discover -s .secure-cicd/tests -p 'test_*.py'
+
+      - name: Check approved packages against policy
+        env:
+          POLICY_FILE: ${{ inputs.policy-file }}
+          NODE_PACKAGE: ${{ inputs.node-package }}
+          PYTHON_PROJECT: ${{ inputs.python-project }}
+        run: |
+          args=(--policy "$POLICY_FILE")
+          if [ -n "$NODE_PACKAGE" ]; then
+            args+=(--node-package "$NODE_PACKAGE")
+          fi
+          if [ -n "$PYTHON_PROJECT" ]; then
+            args+=(--python-project "$PYTHON_PROJECT")
+          fi
+          python .secure-cicd/scripts/check_approved_packages.py "${args[@]}"
+
+      - name: Install uv
+        if: inputs.validate-python-lock
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.10.0"
+          enable-cache: true
+
+      - name: Validate locked Python dependencies
+        if: inputs.validate-python-lock
+        working-directory: ${{ inputs.python-working-directory }}
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/secure-cicd-venv
+        run: uv sync --locked
+
+      - name: Run Trivy filesystem scan (vulnerability, secret, license)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,license
+          severity: CRITICAL,HIGH
+          limit-severities-for-sarif: true
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: os,library
+          format: sarif
+          output: trivy-results.sarif
+        env:
+          TRIVY_DISABLE_VEX_NOTICE: "true"
+
+      - name: Upload Trivy results to GitHub Security tab
+        if: always()
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy-results.sarif
+
+  sast:
+    name: Static application security testing (CodeQL)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Harden runner (egress audit)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+          allowed-endpoints: |
+            api.github.com:443
+            objects.githubusercontent.com:443
+            objects-origin.githubusercontent.com:443
+            github.com:443
+            releases.githubusercontent.com:443
+            github-cloud.s3.amazonaws.com:443
+            objects-production.global.ssl.fastly.net:443
+            codeload.github.com:443
+
+      - name: Checkout consumer source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ inputs.codeql-languages }}
+
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
