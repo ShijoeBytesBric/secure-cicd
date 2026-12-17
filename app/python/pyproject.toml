@@ -9,7 +9,7 @@ dependencies = [
     "python-dotenv==1.0.0",
     "jaraco.context==6.1.0",
     "wheel==0.46.2",
-    "setuptools>=80",
+    "setuptools>=80.10.1",
 ]
 
 [tool.uv]
