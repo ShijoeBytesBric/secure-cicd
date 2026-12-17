@@ -21,11 +21,16 @@ These controls reduce risk; they do not by themselves prove that an artifact is 
 1. `dependency-review.yml` evaluates dependency changes.
 2. `ci-secure.yml` runs secret scanning, filesystem dependency scanning and package-policy checks, and CodeQL.
 3. The container job runs only after those security jobs pass. It builds the Python image, scans it, and generates an image SBOM.
-4. Pull requests do not assume the AWS role and do not publish to ECR.
+4. The scanned image is exported as a short-lived workflow artifact. Pull requests do not receive AWS credentials and do not publish to ECR.
 
 ### Push to `main`
 
-The same CI pipeline runs. After the security jobs pass, the build job assumes the configured AWS role through GitHub OIDC, scans the image, and pushes it to the configured ECR repository using the commit SHA as its tag.
+1. The same security checks and image build/scan run.
+2. The build job exports the image that passed scanning and exposes its Docker image ID as a job output. This job does not request an OIDC token.
+3. A separate publisher job downloads and loads the image artifact, verifies that its image ID matches the build job output, then assumes the configured AWS role through GitHub OIDC.
+4. The publisher tags and pushes that verified image to ECR using the source commit SHA as its tag.
+
+This separation limits AWS publishing credentials to the job that needs them. The image ID comparison detects an altered or mismatched image during artifact handoff; it is not a cryptographic signature or independent build attestation.
 
 ### Source SBOM workflow
 
@@ -42,8 +47,8 @@ The same CI pipeline runs. After the security jobs pass, the build job assumes t
 | Static analysis | CodeQL analyzes JavaScript and Python | Findings depend on supported languages, build mode, and query coverage |
 | Container security | Trivy scans the built Python image and emits an image SBOM | The image scan does not attest or sign the image |
 | Source inventory | Trivy generates a CycloneDX source SBOM | A source SBOM is not the same inventory as the final runtime image |
-| Cloud authentication | AWS role assumption through GitHub OIDC on trusted pushes to `main` | IAM trust and permission policies must be configured correctly in AWS |
-| Container publishing | Commit-SHA-tagged image pushed to ECR on `main` | No deployment or production rollout is configured here |
+| Cloud authentication | A separate publisher job assumes the AWS role through GitHub OIDC on trusted pushes to `main` | IAM trust and permission policies must be configured correctly in AWS |
+| Container publishing | Commit-SHA-tagged image pushed to ECR after image scanning and image-ID handoff verification | No deployment or production rollout is configured here |
 | Runner network visibility | `harden-runner` is configured with `egress-policy: audit` | Audit mode observes connections; it does not block egress |
 | Dependency maintenance | Dependabot opens weekly update PRs | Updates still require review and successful checks |
 
@@ -55,7 +60,7 @@ The same CI pipeline runs. After the security jobs pass, the build job assumes t
 - **Signature:** cryptographic evidence binding an identity to an artifact digest.
 - **Verification:** a deployment-side policy that checks signatures, provenance, identity, and expected source before accepting an artifact.
 
-This repository generates source and image SBOMs and scans the image. It currently does not sign the pushed ECR image or provide a verified image-provenance policy for deployment. The existing provenance action in the earlier workflow targeted the Dockerfile path, not the published image; that step is removed rather than described as image provenance.
+This repository generates source and image SBOMs and scans the image. It currently does not sign the pushed ECR image or provide a verified image-provenance policy for deployment.
 
 ## 5. Operational security boundaries
 
@@ -72,7 +77,7 @@ The current `main` branch is not reported as protected by GitHub. Until reposito
 
 ### AWS
 
-The build job requests an OIDC token only on a push to `main`. AWS must trust the exact OIDC audience and repository subject. Scope the IAM role to the one ECR repository and the actions needed to push; do not grant broad account access.
+Only the publisher job requests `id-token: write` and assumes the AWS role. AWS must trust the exact OIDC audience and repository subject. Scope the IAM role to the one ECR repository and the actions needed to push; do not grant broad account access.
 
 ### Runner egress
 
