@@ -22,7 +22,7 @@ This file records what is present in the repository, not a claim that the contro
 | Branch protection | Not configured in repository | Must be enabled in GitHub settings |
 | CODEOWNERS enforcement | Not ready to rely on | `@security-team` is a placeholder and must be replaced |
 | Application test coverage | Incomplete | Node.js test command is a placeholder; no meaningful service tests are defined |
-| Reproducible dependency installs | Incomplete | Add and enforce lockfiles for the sample applications; Python `uv` migration is pending a generated and validated lockfile |
+| Reproducible dependency installs | Incomplete | Python manifest and tooling migrated to `uv` in this change; generated lockfile and CI validation are still pending |
 | Reproducible container base | Incomplete | The Dockerfile uses a floating `python:3.11-slim` tag and upgrades OS packages during the build; pin the base digest and define a controlled patching strategy |
 
 ## Definition of production readiness

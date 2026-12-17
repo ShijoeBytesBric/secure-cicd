@@ -37,6 +37,9 @@ The build-and-scan job has no AWS OIDC permission. Only the ECR publishing job r
 app/
   node/
   python/
+    .python-version
+    pyproject.toml
+    uv.lock
   Dockerfile
 docs/
   architecture.md
@@ -51,14 +54,15 @@ README.md
 
 ### Python
 
-Requires Python 3.11 or newer.
+Requires Python 3.11 and [uv](https://docs.astral.sh/uv/). Dependencies are declared in `app/python/pyproject.toml` and resolved versions are recorded in `app/python/uv.lock`.
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -r app/python/requirements.txt
-python app/python/src/app.py
+cd app/python
+uv sync --locked
+uv run python src/app.py
 ```
+
+Add or remove dependencies with `uv add <package>` and `uv remove <package>`. After changing dependency declarations, run `uv lock` and commit the updated `uv.lock`.
 
 The health endpoint is available at `http://localhost:5000/health`.
 

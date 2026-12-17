@@ -1,37 +1,31 @@
 #!/usr/bin/env python3
-"""Check that all declared packages comply with the security policy.
-
-Reads .github/security/policy.yaml and enforces two rules:
-
-1. ALLOW-LIST (approved_packages): every declared dependency must be listed
-   under the matching runtime (node or python). Packages not in the approved
-   list fail CI — this is the "unapproved packages" gate.
-
-2. DENY-LIST (blocked_packages): explicitly forbidden packages. A package on
-   this list fails CI even if it is also in the approved list
-   (belt-and-suspenders protection).
-
-Exits non-zero on any violation so CI fails the PR before it can be merged.
-"""
+"""Check that declared Node.js and Python packages comply with security policy."""
 import json
+import re
 import sys
+import tomllib
 from pathlib import Path
 
 try:
     import yaml
 except ImportError:
-    print("PyYAML is required. Install with: pip install pyyaml")
+    print("PyYAML is required by the package policy checker.")
     sys.exit(1)
 
 POLICY_PATH = Path(".github/security/policy.yaml")
+
+
+def normalize_package_name(name):
+    """Normalize package names according to Python packaging name rules."""
+    return re.sub(r"[-_.]+", "-", name).lower()
 
 
 def load_policy():
     if not POLICY_PATH.exists():
         print(f"POLICY FILE NOT FOUND: {POLICY_PATH}")
         sys.exit(1)
-    with open(POLICY_PATH) as f:
-        return yaml.safe_load(f)
+    with POLICY_PATH.open(encoding="utf-8") as file:
+        return yaml.safe_load(file)
 
 
 def node_package_names(pkg_json_path):
@@ -39,53 +33,58 @@ def node_package_names(pkg_json_path):
     names = set()
     if not pkg_json_path.exists():
         return names
-    with open(pkg_json_path) as f:
-        pkg = json.load(f)
+    with pkg_json_path.open(encoding="utf-8") as file:
+        pkg = json.load(file)
     for section in ("dependencies", "devDependencies", "optionalDependencies"):
         names.update(pkg.get(section, {}).keys())
     return names
 
 
-def python_package_names(req_txt_path):
-    """Return declared package names from requirements.txt."""
+def python_package_names(pyproject_path):
+    """Return declared PEP 508 dependency names from pyproject.toml."""
+    if not pyproject_path.exists():
+        print(f"PYTHON PROJECT FILE NOT FOUND: {pyproject_path}")
+        sys.exit(1)
+
+    with pyproject_path.open("rb") as file:
+        project = tomllib.load(file)
+
+    project_metadata = project.get("project", {})
+    dependencies = list(project_metadata.get("dependencies", []))
+    for optional_group in project_metadata.get("optional-dependencies", {}).values():
+        dependencies.extend(optional_group)
+    for dependency_group in project.get("dependency-groups", {}).values():
+        dependencies.extend(dependency_group)
+
     names = set()
-    if not req_txt_path.exists():
-        return names
-    with open(req_txt_path) as f:
-        for line in f:
-            line = line.strip()
-            if not line or line.startswith("#") or line.startswith("-"):
-                continue
-            name = line.split("==")[0].split(">=")[0].split("<=")[0]
-            name = name.split(">")[0].split("<")[0].split("!=")[0]
-            name = name.split("[")[0].strip()
-            if name:
-                names.add(name)
+    for dependency in dependencies:
+        match = re.match(r"\s*([A-Za-z0-9][A-Za-z0-9._-]*)", dependency)
+        if not match:
+            print(f"Unable to parse Python dependency declaration: {dependency}")
+            sys.exit(1)
+        names.add(normalize_package_name(match.group(1)))
     return names
 
 
 def main():
     policy = load_policy()
     approved = policy.get("approved_packages", {})
-    blocked = set(policy.get("blocked_packages", []))
+    blocked = {normalize_package_name(name) for name in policy.get("blocked_packages", [])}
 
     approved_node = set(approved.get("node", []))
-    approved_python = set(approved.get("python", []))
-
+    approved_python = {normalize_package_name(name) for name in approved.get("python", [])}
     violations = []
 
-    # --- Node.js check ---
     node_names = node_package_names(Path("app/node/package.json"))
     for name in sorted(node_names):
-        if name in blocked:
+        if normalize_package_name(name) in blocked:
             violations.append(f"BLOCKED package (Node.js): {name} is on the deny-list")
         elif name not in approved_node:
             violations.append(
                 f"UNAPPROVED package (Node.js): {name} is not in approved_packages.node"
             )
 
-    # --- Python check ---
-    python_names = python_package_names(Path("app/python/requirements.txt"))
+    python_names = python_package_names(Path("app/python/pyproject.toml"))
     for name in sorted(python_names):
         if name in blocked:
             violations.append(f"BLOCKED package (Python): {name} is on the deny-list")
@@ -96,12 +95,12 @@ def main():
 
     if violations:
         print("Package policy violations:")
-        for v in violations:
-            print(f"  - {v}")
+        for violation in violations:
+            print(f"  - {violation}")
         print()
         print("To add a new approved package:")
         print("  1. Add it to .github/security/policy.yaml under approved_packages.<runtime>")
-        print("  2. Open a PR and request security-team review (CODEOWNERS requires approval)")
+        print("  2. Open a PR and request security-team review.")
         sys.exit(1)
 
     print("All declared packages are on the approved list.")
