@@ -19,7 +19,7 @@ jobs:
       - name: Harden runner (egress allowlist)
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab  # v2.24.0
         with:
-          egress-policy: audit
+          egress-policy: audit  # observes traffic; does not block outbound connections
           allowed-endpoints: >
             api.github.com:443
             objects.githubusercontent.com:443
@@ -33,7 +33,7 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 0  # full history required for gitleaks
 
       - name: Run gitleaks (git history + diff)
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e  # v3.0.0
@@ -57,7 +57,7 @@ jobs:
       - name: Harden runner (egress allowlist)
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab  # v2.24.0
         with:
-          egress-policy: audit
+          egress-policy: audit  # observes traffic; does not block outbound connections
           allowed-endpoints: >
             api.github.com:443
             objects.githubusercontent.com:443
@@ -89,23 +89,23 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with:
           version: v0.77.0
-          scan-type: fs
-          scan-ref: .
-          scanners: vuln,secret,license
-          severity: CRITICAL,HIGH
-          limit-severities-for-sarif: true
-          exit-code: "1"
+          scan-type: 'fs'
+          scan-ref: '.'
+          scanners: 'vuln,secret,license'
+          severity: 'CRITICAL,HIGH'
+          limit-severities-for-sarif: true # Keep the SARIF scan and exit-code gate scoped to HIGH/CRITICAL.
+          exit-code: '1'  # Fail on HIGH/CRITICAL findings; the SARIF upload below still runs.
           ignore-unfixed: true
-          vuln-type: os,library
-          format: sarif
-          output: trivy-results.sarif
+          vuln-type: 'os,library'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
         env:
-          TRIVY_DISABLE_VEX_NOTICE: "true"
+          TRIVY_DISABLE_VEX_NOTICE: 'true'
 
       - name: Upload Trivy results to GitHub Security tab
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
         with:
-          sarif_file: trivy-results.sarif
+          sarif_file: 'trivy-results.sarif'
         if: always()
 
       - name: Check approved packages against policy
@@ -122,7 +122,7 @@ jobs:
       - name: Harden runner (egress allowlist)
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab  # v2.24.0
         with:
-          egress-policy: audit
+          egress-policy: audit  # observes traffic; does not block outbound connections
           allowed-endpoints: >
             api.github.com:443
             objects.githubusercontent.com:443
@@ -139,7 +139,7 @@ jobs:
       - name: Initialize CodeQL
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
         with:
-          languages: javascript,python
+          languages: 'javascript,python'
 
       - name: Autobuild
         uses: github/codeql-action/autobuild@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
@@ -147,7 +147,7 @@ jobs:
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
         with:
-          category: /language:javascript,python
+          category: '/language:javascript,python'
 
   build:
     name: Build and scan container image
@@ -190,23 +190,23 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with:
           version: v0.77.0
-          image-ref: secure-cicd:${{ github.sha }}
-          severity: CRITICAL,HIGH
-          exit-code: "1"
+          image-ref: 'secure-cicd:${{ github.sha }}'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '1'
           ignore-unfixed: true
         env:
-          TRIVY_DISABLE_VEX_NOTICE: "true"
+          TRIVY_DISABLE_VEX_NOTICE: 'true'
 
       - name: Scan built image for SBOM
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with:
           version: v0.77.0
-          image-ref: secure-cicd:${{ github.sha }}
-          format: cyclonedx
-          output: sbom-image.cyclonedx.json
+          image-ref: 'secure-cicd:${{ github.sha }}'
+          format: 'cyclonedx'
+          output: 'sbom-image.cyclonedx.json'
           ignore-unfixed: true
         env:
-          TRIVY_DISABLE_VEX_NOTICE: "true"
+          TRIVY_DISABLE_VEX_NOTICE: 'true'
 
       - name: Upload image SBOM as artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
@@ -287,11 +287,13 @@ jobs:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           REPOSITORY: secure-cicd
           IMAGE_TAG: ${{ github.sha }}
-        run: docker tag secure-cicd:${IMAGE_TAG} ${REGISTRY}/${REPOSITORY}:${IMAGE_TAG}
+        run: |
+          docker tag secure-cicd:${IMAGE_TAG} ${REGISTRY}/${REPOSITORY}:${IMAGE_TAG}
 
       - name: Push image to Amazon ECR
         env:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           REPOSITORY: secure-cicd
           IMAGE_TAG: ${{ github.sha }}
-        run: docker push ${REGISTRY}/${REPOSITORY}:${IMAGE_TAG}
+        run: |
+          docker push ${REGISTRY}/${REPOSITORY}:${IMAGE_TAG}
