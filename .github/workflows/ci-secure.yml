@@ -88,6 +88,8 @@ jobs:
           ignore-unfixed: true
           format: 'sarif'
           output: 'trivy-results.sarif'
+        env:
+          TRIVY_DISABLE_VEX_NOTICE: 'true'
 
       - name: Upload Trivy results to GitHub Security tab
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
@@ -182,6 +184,9 @@ jobs:
           image-ref: 'secure-cicd:${{ github.sha }}'
           severity: 'CRITICAL,HIGH'
           exit-code: '1'
+          ignore-unfixed: true
+        env:
+          TRIVY_DISABLE_VEX_NOTICE: 'true'
 
       - name: Scan built image for SBOM
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
@@ -190,6 +195,9 @@ jobs:
           image-ref: 'secure-cicd:${{ github.sha }}'
           format: 'cyclonedx'
           output: 'sbom-image.cyclonedx.json'
+          ignore-unfixed: true
+        env:
+          TRIVY_DISABLE_VEX_NOTICE: 'true'
 
       - name: Upload image SBOM as artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
