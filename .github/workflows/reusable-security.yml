@@ -65,6 +65,8 @@ jobs:
             github-cloud.s3.amazonaws.com:443
             objects-production.global.ssl.fastly.net:443
             codeload.github.com:443
+            pypi.org:443
+            files.pythonhosted.org:443
 
       - name: Checkout consumer source (full history)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -125,6 +127,10 @@ jobs:
           NODE_PACKAGE: ${{ inputs.node-package }}
           PYTHON_PROJECT: ${{ inputs.python-project }}
         run: |
+          if [ -z "$NODE_PACKAGE" ] && [ -z "$PYTHON_PROJECT" ]; then
+            echo "::error::Configure at least one of node-package or python-project."
+            exit 2
+          fi
           args=(--policy "$POLICY_FILE")
           if [ -n "$NODE_PACKAGE" ]; then
             args+=(--node-package "$NODE_PACKAGE")
