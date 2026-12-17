@@ -4,7 +4,7 @@
 
 Evolve this repository from a single-application reference pipeline into a reusable GitHub Actions security and container-delivery framework. The migration must preserve the current pipeline's security boundaries while making application paths, supported languages, container build settings, and publication targets configurable.
 
-This document defines the target architecture and migration sequence. PRs #25–#30 are merged: architecture baseline, package-policy generalization, reusable security, container, source SBOM, and ECR publisher workflows. PR #31 adds copyable Python, Node.js, and container-only consumer fixtures. Independent-repository execution, versioning, and final adoption validation remain pending.
+This document defines the target architecture and migration sequence. PRs #25–#30 are merged: architecture baseline, package-policy generalization, reusable security, container, source SBOM, and ECR publisher workflows. PR #31 adds copyable Python, Node.js, and container-only consumer fixtures. PR #32 documents versioning and release policy. Independent-repository execution remains the release gate.
 
 ## Design decisions
 
@@ -144,7 +144,7 @@ Each phase should be a separate pull request. Do not combine workflow extraction
 | 6. Reusable ECR publisher | Extract OIDC/ECR publication as an opt-in workflow | **Merged in PR #30**; no AWS credentials in validation jobs; exact trust and image identity checks remain |
 | 7. Consumer examples | Add minimal Python, Node.js, and container-only consumer fixtures | **Added in PR #31**; examples use different layouts and immutable workflow references; copy-and-run validation in independent repositories remains pending |
 | 8. Versioning and releases | Document stable workflow references and compatibility policy | **Policy documented in `docs/versioning-and-releases.md`**; first stable release remains blocked on independent-consumer validation; consumers should pin immutable commit SHAs |
-| 9. Adoption documentation | Document inputs, permissions, secrets, trust policies, migration, and troubleshooting | Workflow-specific guides and example instructions exist; final end-to-end adoption validation remains pending |
+| 9. Adoption documentation | Document inputs, permissions, secrets, trust policies, migration, and troubleshooting | **End-to-end guide added in PR #33**; independent Python, Node.js, and container-only runs remain the final portability acceptance gate |
 
 ## Security invariants
 
