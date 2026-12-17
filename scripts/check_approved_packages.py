@@ -52,7 +52,7 @@ def python_package_names(pyproject_path):
     dependencies = project.get("project", {}).get("dependencies", [])
     names = set()
     for dependency in dependencies:
-        match = re.match(r"\\s*([A-Za-z0-9][A-Za-z0-9._-]*)", dependency)
+        match = re.match(r"\s*([A-Za-z0-9][A-Za-z0-9._-]*)", dependency)
         if not match:
             print(f"Unable to parse Python dependency declaration: {dependency}")
             sys.exit(1)
@@ -71,7 +71,7 @@ def main():
 
     node_names = node_package_names(Path("app/node/package.json"))
     for name in sorted(node_names):
-        if name in approved.get("blocked_node", []):
+        if normalize_package_name(name) in blocked:
             violations.append(f"BLOCKED package (Node.js): {name} is on the deny-list")
         elif name not in approved_node:
             violations.append(
