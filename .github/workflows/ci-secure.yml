@@ -8,10 +8,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write      # OIDC for cloud authentication (no static keys)
-  security-events: write  # SARIF uploads to GitHub Security tab
-  actions: read
-  checks: write
 
 jobs:
   secret-scan:
@@ -23,7 +19,7 @@ jobs:
       - name: Harden runner (egress allowlist)
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab  # v2.24.0
         with:
-          egress-policy: audit  # temporary for debugging Trivy binary download
+          egress-policy: audit  # observes traffic; does not block outbound connections
           allowed-endpoints: >
             api.github.com:443
             objects.githubusercontent.com:443
@@ -61,7 +57,7 @@ jobs:
       - name: Harden runner (egress allowlist)
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab  # v2.24.0
         with:
-          egress-policy: audit  # temporary for debugging Trivy binary download
+          egress-policy: audit  # observes traffic; does not block outbound connections
           allowed-endpoints: >
             api.github.com:443
             objects.githubusercontent.com:443
@@ -85,7 +81,7 @@ jobs:
           scan-ref: '.'
           scanners: 'vuln,secret,license'
           severity: 'CRITICAL,HIGH'
-          exit-code: '0'  # Always generate and upload SARIF, even when findings exist.
+          exit-code: '1'  # Fail on policy violations; the SARIF upload below still runs.
           ignore-unfixed: true
           vuln-type: 'os,library'
           format: 'sarif'
@@ -99,23 +95,8 @@ jobs:
           sarif_file: 'trivy-results.sarif'
         if: always()
 
-      # Keep the blocking security gate, but print the findings in the job log.
-      - name: Enforce HIGH/CRITICAL vulnerability policy
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
-        with:
-          version: v0.77.0
-          scan-type: 'fs'
-          scan-ref: '.'
-          scanners: 'vuln,secret,license'
-          severity: 'CRITICAL,HIGH'
-          exit-code: '1'
-          ignore-unfixed: true
-          vuln-type: 'os,library'
-          format: 'table'
-        env:
-          TRIVY_DISABLE_VEX_NOTICE: 'true'
-
       - name: Check approved packages against policy
+        if: always()
         run: python scripts/check_approved_packages.py
 
   sast:
@@ -128,7 +109,7 @@ jobs:
       - name: Harden runner (egress allowlist)
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab  # v2.24.0
         with:
-          egress-policy: audit  # temporary for debugging Trivy binary download
+          egress-policy: audit  # observes traffic; does not block outbound connections
           allowed-endpoints: >
             api.github.com:443
             objects.githubusercontent.com:443
@@ -166,7 +147,7 @@ jobs:
       - name: Harden runner (egress allowlist)
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab  # v2.24.0
         with:
-          egress-policy: audit  # temporary for debugging Trivy binary download
+          egress-policy: audit  # observes traffic; does not block outbound connections
           allowed-endpoints: >
             api.github.com:443
             objects.githubusercontent.com:443

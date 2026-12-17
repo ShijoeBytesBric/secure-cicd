@@ -1,81 +1,76 @@
 # Remediation Guide
 
-This document explains each finding class the secure-cicd pipeline detects
-and how to remediate it.
+Use this guide when a CI check reports a finding. Confirm the affected file, package, image digest, and scanner output before changing policy or suppressing an alert.
 
-## 1. Hardcoded secrets (gitleaks / trufflehog)
+## 1. Exposed credentials
 
-**Finding:** A password, API key, token, or private key committed to source.
+**Detected by:** Gitleaks and TruffleHog.
 
-**Remediation:**
-1. Remove the secret from the file.
-2. Replace with an environment variable reference:
-   ```python
-   api_key = os.environ.get("API_KEY")
-   ```
-3. Rotate the exposed secret immediately — assume it is compromised.
-4. Add the secret to GitHub repository secrets (Settings → Secrets), never to code.
+1. Remove the credential from the current source.
+2. Rotate or revoke it immediately. Assume a committed credential is compromised, even if the commit is later reverted.
+3. Read credentials from the runtime environment or a secret manager; do not hardcode them or commit local `.env` files.
+4. If the credential was committed in Git history, follow your incident process for history cleanup after rotation. Rewriting history does not replace rotation.
+5. Add a narrow scanner allowlist only for a confirmed false positive, with a reason and review.
 
-## 2. Vulnerable dependencies (Trivy / Dependency Review / CodeQL)
+## 2. Vulnerable dependencies or container packages
 
-**Finding:** A package with a known CVE at CRITICAL or HIGH severity.
+**Detected by:** Trivy filesystem/image scans and Dependency Review.
 
-**Remediation:**
-1. Upgrade the package to a patched version.
-2. If no patch exists, add a `.trivyignore` entry with reason, owner, and expiry.
-3. For Dependency Review failures, remove or downgrade the new dependency in the PR.
+1. Identify the exact package, installed version, vulnerability ID, and whether the package is present in the shipped image.
+2. Upgrade to a fixed compatible version and update the lockfile where applicable.
+3. Rebuild and rerun the relevant scan.
+4. If no safe update is available, assess exploitability and compensating controls. Record the accepted risk in a tracked issue with an owner and review date; do not suppress the finding merely to make CI pass.
+5. Do not suppress a finding solely to make CI pass.
 
-## 3. Unapproved packages (policy gate)
+## 3. Package-policy violations
 
-**Finding:** A package listed in `blocked_packages` in `.github/security/policy.yaml`.
+**Detected by:** `scripts/check_approved_packages.py`.
 
-**Remediation:**
-1. Replace with an approved alternative.
-2. If the package is genuinely needed, update `policy.yaml` and request
-   security-team review via PR (CODEOWNERS requires approval).
+1. Confirm that the dependency is needed and comes from an expected registry.
+2. Prefer an approved alternative if one meets the requirement.
+3. If the dependency is justified, update `.github/security/policy.yaml` in the same pull request and explain the use case.
+4. Have the policy change reviewed by the maintainers responsible for dependency risk.
 
-## 4. Disallowed licenses (Trivy license scanner)
+The script checks declared names in the sample Node.js and Python manifests. It is not a substitute for lockfile analysis, registry controls, or vulnerability scanning.
 
-**Finding:** A package under a license not in `allowed_licenses`.
+## 4. License inventory findings
 
-**Remediation:**
-1. Replace with a library under an allowed license (MIT, Apache-2.0, BSD-3-Clause, ISC).
-2. Or add the license to `policy.yaml` with security-team approval.
+**Reported by:** Trivy's license scanner.
 
-## 5. Workflow integrity
+1. Identify the package and the license expression reported by the scanner.
+2. Check the package's actual license and applicable transitive-dependency obligations.
+3. Ask the appropriate legal or compliance owner to assess obligations.
+4. Document the decision in the pull request.
 
-**Finding:** Unpinned action reference (`@master`, `@main`), `secrets: inherit`,
-or over-privileged `permissions`.
+The current pipeline collects license information but does not enforce a custom license allowlist. Do not treat a successful CI run as legal approval.
 
-**Remediation:**
-1. Pin every `uses:` to a full commit SHA (e.g. `actions/checkout@<sha> # v4.1.1`).
-2. Replace `secrets: inherit` with explicit secret pass-through.
-3. Set `permissions:` to the minimum required per job.
+## 5. Workflow or permission findings
 
-## 6. OIDC vs static credentials
+**Detected by:** code review, GitHub security features, or workflow policy checks.
 
-**Finding:** `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` stored as repository secrets.
+1. Pin third-party actions to a reviewed full commit SHA.
+2. Set the minimum `GITHUB_TOKEN` permissions at workflow and job level.
+3. Keep cloud credentials out of pull-request jobs, especially jobs that execute untrusted contribution code.
+4. Review changes to workflows, policy files, and CODEOWNERS.
+5. Require protected-branch reviews and successful status checks in repository settings.
 
-**Remediation:**
-1. Configure an OIDC identity provider in AWS.
-2. Use `aws-actions/configure-aws-credentials` with `role-to-assume` and
-   `oidc-federation` instead of static keys.
-3. Delete the static key secrets from the repository.
+## 6. AWS OIDC or ECR failures
 
-## 7. Artifact accountability
+1. Confirm that the workflow is running on a trusted push to the expected branch.
+2. Confirm that the AWS OIDC provider uses `https://token.actions.githubusercontent.com` and audience `sts.amazonaws.com`.
+3. Confirm that the IAM role trust policy matches the exact repository subject; avoid wildcard subjects.
+4. Confirm that the role allows the required ECR actions on the intended repository and `ecr:GetAuthorizationToken` on `*`.
+5. Confirm the ECR repository name, AWS account, and region match the workflow configuration.
 
-**Finding:** No SBOM, no image scan, or no attestation for a release artifact.
+Do not solve an authorization failure by granting administrator access or broad ECR permissions.
 
-**Remediation:**
-1. Ensure `sbom.yml` runs on every push to main and on release.
-2. Attach the CycloneDX SBOM to the GitHub Release.
-3. Verify the SLSA provenance attestation before deploying.
+## 7. Image and SBOM findings
 
-## 8. Egress exfiltration
+1. Use the image scan output for the exact image built by the workflow.
+2. Treat the source SBOM and image SBOM as different inventories; use the image SBOM to understand the runtime image.
+3. Retain the SBOM with the build or release it describes.
+4. Before production deployment, add a separate, verified process for image signing/provenance and enforce it at the deployment boundary. This repository does not currently provide that verification.
 
-**Finding:** A compromised job could exfiltrate secrets via outbound network.
+## 8. Runner egress findings
 
-**Remediation:**
-1. `step-security/harden-runner` with `egress-policy: block` and an
-   `allowed-endpoints` allowlist.
-2. Review and update the allowlist when adding new external dependencies.
+The current harden-runner configuration is in audit mode. Review observed destinations and remove unexpected network access where possible. Do not claim that egress is blocked until the workflow is deliberately changed to block mode and the required endpoints have been validated in successful runs.

@@ -1,39 +1,40 @@
+title = "Repository Gitleaks rules"
+
+[extend]
+useDefault = true
+
 [[rules]]
-id = "generic-api-key"
+id = "custom-generic-api-key"
 description = "Detects generic API keys and tokens"
 regex = '''(?i)(api[_-]?key|apikey)[\s]*[:=][\s]*['"]?([A-Za-z0-9_\-]{20,})['"]?'''
 secretGroup = 2
 
 [[rules]]
-id = "private-key"
+id = "custom-private-key"
 description = "Detects PEM private keys"
 regex = '''-----BEGIN [A-Z ]*PRIVATE KEY-----'''
 secretGroup = 0
 
 [[rules]]
-id = "aws-access-key"
+id = "custom-aws-access-key"
 description = "Detects AWS access key IDs"
 regex = '''AKIA[0-9A-Z]{16}'''
 secretGroup = 0
 
 [[rules]]
-id = "github-token"
+id = "custom-github-token"
 description = "Detects GitHub personal access tokens"
 regex = '''ghp_[A-Za-z0-9]{36,}'''
 secretGroup = 0
 
 [[rules]]
-id = "slack-token"
+id = "custom-slack-token"
 description = "Detects Slack tokens"
 regex = '''xox[baprs]-([0-9a-zA-Z]{10,})'''
 secretGroup = 0
 
 [[rules]]
-id = "generic-password"
+id = "custom-generic-password"
 description = "Detects password assignments"
 regex = '''(?i)(password|passwd|pwd)[\s]*[:=][\s]*['"]?([^\s'"]{8,})['"]?'''
 secretGroup = 2
-
-[allowlist]
-description = "Allowlisted files and patterns that are safe"
-paths = ["app/node/src/index.js", "app/python/src/app.py", "docs/examples/"]
