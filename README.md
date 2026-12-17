@@ -199,7 +199,7 @@ The repository view shows the published commit-SHA image tag, image entries, cre
 
 The image details view records the pushed image's tag, digest, repository, timestamp, and size. The AWS registry account identifier has been redacted from this screenshot.
 
-![Amazon ECR image details with registry account identifier redacted](docs/images/ecr-image-details.webp)
+![Amazon ECR image details with registry account identifier redacted](docs/images/ecr-image-details.png)
 
 > **Scanning distinction:** The ECR details page displays `Scan not found`. This is the status of ECR-native scanning in the captured console view; it does not indicate a failed GitHub Actions scan. The pipeline performs its own Trivy image scan before the publisher job pushes the image to ECR. These are separate scanning mechanisms, and this screenshot is not evidence that ECR-native scanning completed.
 
