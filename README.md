@@ -211,6 +211,7 @@ The image details view records the pushed image's tag, digest, repository, times
 - [Troubleshooting workflow failures](docs/troubleshooting-workflow-failures.md)
 - [Remediation guide](docs/remediation-guide.md)
 - [Implementation status and known gaps](PLAN.md)
+- [Reusable workflow architecture and migration plan](docs/reusable-workflow-migration.md)
 
 ---
 
