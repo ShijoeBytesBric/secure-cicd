@@ -4,7 +4,7 @@
 
 Evolve this repository from a single-application reference pipeline into a reusable GitHub Actions security and container-delivery framework. The migration must preserve the current pipeline's security boundaries while making application paths, supported languages, container build settings, and publication targets configurable.
 
-This document defines the target architecture and migration sequence. The architecture baseline, package-policy generalization, reusable security workflow, reusable container workflow, and reusable source SBOM workflow are merged. The reusable ECR publisher is being extracted in PR #30; consumer examples, versioning, and adoption phases remain pending.
+This document defines the target architecture and migration sequence. PRs #25–#30 are merged: architecture baseline, package-policy generalization, reusable security, container, source SBOM, and ECR publisher workflows. PR #31 adds copyable Python, Node.js, and container-only consumer fixtures. Independent-repository execution, versioning, and final adoption validation remain pending.
 
 ## Design decisions
 
@@ -140,11 +140,11 @@ Each phase should be a separate pull request. Do not combine workflow extraction
 | 2. Policy checker generalization | Add explicit CLI paths and schema validation; preserve the existing invocation as a compatibility wrapper | **Merged in PR #26** |
 | 3. Reusable security workflow | Extract source security checks behind typed inputs | **Merged in PR #27** |
 | 4. Reusable container workflow | Extract configurable build, scan, SBOM, and image artifact handoff | **Merged in PR #28**; caller passes image ID/ref/artifact outputs to publisher for verification |
-| 5. Reusable SBOM workflow | Generalize source SBOM generation | In progress in PR #29; push, schedule, and release behaviour is retained; write permission remains release-only |
-| 6. Reusable ECR publisher | Extract OIDC/ECR publication as an opt-in workflow | No AWS credentials in validation jobs; exact trust and image identity checks remain |
-| 7. Consumer examples | Add independent minimal Python, Node.js, and container consumers | Examples work without depending on framework-local app paths |
-| 8. Versioning and releases | Document stable workflow references and compatibility policy | Consumers can pin a released version or immutable commit SHA |
-| 9. Adoption documentation | Document inputs, permissions, secrets, trust policies, migration, and troubleshooting | A new consumer can adopt the framework from docs alone |
+| 5. Reusable SBOM workflow | Generalize source SBOM generation | **Merged in PR #29**; push, schedule, and release behaviour is retained; write permission remains release-only |
+| 6. Reusable ECR publisher | Extract OIDC/ECR publication as an opt-in workflow | **Merged in PR #30**; no AWS credentials in validation jobs; exact trust and image identity checks remain |
+| 7. Consumer examples | Add minimal Python, Node.js, and container-only consumer fixtures | **Added in PR #31**; examples use different layouts and immutable workflow references; copy-and-run validation in independent repositories remains pending |
+| 8. Versioning and releases | Document stable workflow references and compatibility policy | Pending; consumers currently pin immutable commit SHAs |
+| 9. Adoption documentation | Document inputs, permissions, secrets, trust policies, migration, and troubleshooting | Workflow-specific guides and example instructions exist; final end-to-end adoption validation remains pending |
 
 ## Security invariants
 
@@ -178,7 +178,7 @@ For every extraction:
 
 The following are already known and must remain visible during migration:
 
-- The package policy checker currently assumes `app/node/package.json` and `app/python/pyproject.toml`.
+- The package policy checker accepts explicit manifest paths; the original sample still uses `app/node/package.json` and `app/python/pyproject.toml`.
 - The Node.js sample has no committed lockfile and its test script is only a placeholder.
 - CodeQL currently targets JavaScript and Python.
 - The current Dockerfile uses a floating Python base image tag.
