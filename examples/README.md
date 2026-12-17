@@ -7,7 +7,7 @@ directory. Copy the contents of one example directory to the root of a
 separate test repository before running it.
 
 All reusable workflow calls are pinned to the immutable framework commit
-`a6ee211a0c391c6ddeacb9f4f1bde6c244e4d5ec` (the merge commit for PR #30). The Python example also passes the
+`2c21e03cce2c6fe533abc54872b6e061280fa604` (the current reviewed main revision). The Python example also passes the
 same SHA as `framework-ref`, so its package-policy checker and tests come
 from the same reviewed revision.
 
@@ -31,7 +31,7 @@ from the same reviewed revision.
 
 These examples intentionally do not call the ECR publisher and do not contain
 AWS account identifiers, role ARNs, or secrets. To add publishing, follow
-[the ECR publisher guide](../docs/reusable-ecr-publisher.md) only after the
+[the reusable workflow guide](../docs/reusable-workflows.md) and [AWS deployment guide](../docs/deployment.md) only after the
 security and container jobs are working. Configure a repository/ref-scoped
 OIDC trust policy and least-privilege ECR role first.
 
