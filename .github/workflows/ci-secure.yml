@@ -102,11 +102,12 @@ jobs:
 
       - name: Tag image for Amazon ECR
         env:
+          SOURCE_IMAGE: ${{ needs.container.outputs.image_ref }}
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           REPOSITORY: ${{ secrets.ECR_REPOSITORY }}
           IMAGE_TAG: ${{ github.sha }}
         run: |
-          docker tag "${{ needs.container.outputs.image_ref }}" ${REGISTRY}/${REPOSITORY}:${IMAGE_TAG}
+          docker tag "$SOURCE_IMAGE" "${REGISTRY}/${REPOSITORY}:${IMAGE_TAG}"
 
       - name: Push image to Amazon ECR
         env:
