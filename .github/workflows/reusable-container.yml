@@ -106,9 +106,16 @@ jobs:
           [[ "$IMAGE_TAG" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] || { echo "::error::image-tag is invalid."; exit 2; }
           [[ -f "$DOCKERFILE" ]] || { echo "::error::Dockerfile not found: $DOCKERFILE"; exit 2; }
           [[ -d "$BUILD_CONTEXT" ]] || { echo "::error::Build context not found: $BUILD_CONTEXT"; exit 2; }
-          [[ "$SEVERITY" =~ ^(UNKNOWN,)?(LOW,)?(MEDIUM,)?(HIGH,)?(CRITICAL)?$ ]] || { echo "::error::Invalid Trivy severity list."; exit 2; }
-          [[ "$IMAGE_RETENTION" =~ ^[1-90]$|^90$ ]] || { echo "::error::Image artifact retention must be between 1 and 90 days."; exit 2; }
-          [[ "$SBOM_RETENTION" =~ ^[1-90]$|^90$ ]] || { echo "::error::SBOM artifact retention must be between 1 and 90 days."; exit 2; }
+          [[ -n "$SEVERITY" ]] || { echo "::error::At least one Trivy severity is required."; exit 2; }
+          IFS=',' read -ra severities <<< "$SEVERITY"
+          for severity in "${severities[@]}"; do
+            case "$severity" in
+              UNKNOWN|LOW|MEDIUM|HIGH|CRITICAL) ;;
+              *) echo "::error::Invalid Trivy severity: $severity"; exit 2 ;;
+            esac
+          done
+          [[ "$IMAGE_RETENTION" =~ ^[0-9]+$ ]] && (( IMAGE_RETENTION >= 1 && IMAGE_RETENTION <= 90 )) || { echo "::error::Image artifact retention must be between 1 and 90 days."; exit 2; }
+          [[ "$SBOM_RETENTION" =~ ^[0-9]+$ ]] && (( SBOM_RETENTION >= 1 && SBOM_RETENTION <= 90 )) || { echo "::error::SBOM artifact retention must be between 1 and 90 days."; exit 2; }
 
       - name: Build Docker image
         id: build-image
