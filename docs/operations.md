@@ -11,13 +11,13 @@ Use this page to respond to CI findings and diagnose common workflow failures. I
 
 | Symptom | Check |
 |---|---|
-| \`AssumeRoleWithWebIdentity\` or OIDC denied | Confirm trusted ref; verify OIDC provider, \`aud\`, exact \`sub\`, role ARN, and account |
-| \`RepositoryNotFoundException\` or ECR \`AccessDenied\` | Confirm ECR repository name, account, Region, and IAM scope |
+| `AssumeRoleWithWebIdentity` or OIDC denied | Confirm trusted ref; verify OIDC provider, `aud`, exact `sub`, role ARN, and account |
+| `RepositoryNotFoundException` or ECR `AccessDenied` | Confirm ECR repository name, account, Region, and IAM scope |
 | Image artifact missing | Confirm container job completed and artifact name matches publisher input |
 | Image ID mismatch | Do not push; verify artifact and outputs came from the same container job |
 | Docker cannot pull base image | Check image name, registry availability, and Dockerfile |
 | Trivy reports HIGH/CRITICAL findings | Treat as a blocking finding; identify package and fixed version |
-| SARIF upload permission error | Grant \`security-events: write\` to the caller job |
+| SARIF upload permission error | Grant `security-events: write` to the caller job |
 | Gitleaks/TruffleHog finding | Treat the credential as exposed until verified otherwise |
 
 ## Remediate findings
@@ -40,7 +40,7 @@ Removing a secret from the latest commit does not make a previously committed cr
 
 ### Package-policy violation
 
-Confirm the package is necessary and comes from an expected source. Prefer an approved alternative. If justified, update \`.github/security/policy.yaml\` in a reviewed pull request and explain the reason.
+Confirm the package is necessary and comes from an expected source. Prefer an approved alternative. If justified, update `.github/security/policy.yaml` in a reviewed pull request and explain the reason.
 
 The checker evaluates declared package names; it is not a complete dependency, lockfile, or registry security control.
 
@@ -50,15 +50,15 @@ Verify the package's actual license and obligations with the appropriate legal o
 
 ### Workflow or permission issue
 
-Review action SHA pins, job-level \`GITHUB_TOKEN\` permissions, secret exposure, OIDC scope, and branch protection. Do not resolve permission failures by granting administrator access or broad cloud permissions.
+Review action SHA pins, job-level `GITHUB_TOKEN` permissions, secret exposure, OIDC scope, and branch protection. Do not resolve permission failures by granting administrator access or broad cloud permissions.
 
 ## AWS publishing checks
 
-- OIDC provider URL: \`https://token.actions.githubusercontent.com\`
-- AWS audience: \`sts.amazonaws.com\`
+- OIDC provider URL: `https://token.actions.githubusercontent.com`
+- AWS audience: `sts.amazonaws.com`
 - IAM trust policy: exact consumer repository and trusted ref/environment; avoid wildcard subjects.
 - IAM permissions: only required ECR actions, scoped to the target repository where supported.
-- \`ecr:GetAuthorizationToken\` requires \`Resource: "*"\`; keep that permission separate from repository-scoped upload actions.
+- `ecr:GetAuthorizationToken` requires `Resource: "*"`; keep that permission separate from repository-scoped upload actions.
 - ECR account, Region, and repository must match the configured secrets and role policy.
 
 See [AWS deployment](deployment.md) for initial setup.
