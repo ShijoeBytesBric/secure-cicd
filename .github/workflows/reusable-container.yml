@@ -55,7 +55,7 @@ on:
         value: ${{ jobs.build.outputs.image_ref }}
       artifact_name:
         description: "Artifact containing the exact scanned image tarball."
-        value: ${{ inputs.artifact-name }}
+        value: ${{ jobs.build.outputs.artifact_name }}
 
 permissions:
   contents: read
@@ -69,6 +69,7 @@ jobs:
     outputs:
       image_id: ${{ steps.build-image.outputs.image_id }}
       image_ref: ${{ steps.build-image.outputs.image_ref }}
+      artifact_name: ${{ steps.validate-inputs.outputs.artifact_name }}
     steps:
       - name: Harden runner (egress audit)
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
@@ -92,6 +93,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Validate container inputs
+        id: validate-inputs
         env:
           IMAGE_NAME: ${{ inputs.image-name }}
           IMAGE_TAG: ${{ inputs.image-tag }}
@@ -116,6 +118,7 @@ jobs:
           done
           [[ "$IMAGE_RETENTION" =~ ^[0-9]+$ ]] && (( IMAGE_RETENTION >= 1 && IMAGE_RETENTION <= 90 )) || { echo "::error::Image artifact retention must be between 1 and 90 days."; exit 2; }
           [[ "$SBOM_RETENTION" =~ ^[0-9]+$ ]] && (( SBOM_RETENTION >= 1 && SBOM_RETENTION <= 90 )) || { echo "::error::SBOM artifact retention must be between 1 and 90 days."; exit 2; }
+          echo "artifact_name=${{ inputs.artifact-name }}" >> "$GITHUB_OUTPUT"
 
       - name: Build Docker image
         id: build-image
