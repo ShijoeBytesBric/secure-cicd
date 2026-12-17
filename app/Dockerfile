@@ -1,5 +1,5 @@
-# Multi-stage Dockerfile for the secure-cicd reference project.
-FROM python:3.11-slim AS base
+# Dockerfile for the Python sample service.
+FROM python:3.11-slim
 
 WORKDIR /app
 
