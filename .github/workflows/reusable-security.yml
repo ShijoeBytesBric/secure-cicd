@@ -154,6 +154,9 @@ jobs:
           UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/secure-cicd-venv
         run: uv sync --locked
 
+      - name: Remove framework checkout before scanning consumer source
+        run: rm -rf .secure-cicd
+
       - name: Run Trivy filesystem scan (vulnerability, secret, license)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
