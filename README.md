@@ -56,7 +56,7 @@ flowchart TD
 4. **Build only after checks pass.** Docker builds the Python service image using the committed uv lockfile.
 5. **Scan the built image.** Trivy blocks configured HIGH and CRITICAL findings and generates a CycloneDX image SBOM.
 6. **Separate build from publishing.** The build job exports the scanned image as a short-lived workflow artifact. The publisher loads it and compares its image ID with the ID emitted by the build job.
-7. **Publish with short-lived AWS credentials.** Only the separate publisher job requests `id-token: write`, assumes the configured IAM role through GitHub OIDC, and pushes the image to ECR using the source commit SHA as its tag.
+7. **Publish with short-lived AWS credentials.** The separate reusable ECR publisher downloads and verifies the scanned image artifact, requests `id-token: write` only for its publishing job, assumes the configured IAM role through GitHub OIDC, and pushes the image to ECR using the source commit SHA as its tag.
 8. **Generate source inventory separately.** The SBOM workflow calls the reusable source-SBOM workflow on pushes, weekly schedules, and published releases. On releases, a separate job attaches the generated artifact with `contents: write` permission.
 
 The image-ID comparison checks that the artifact loaded by the publisher matches the image produced by the build job. It is not a cryptographic signature or independent provenance verification.
@@ -72,7 +72,7 @@ The image-ID comparison checks that the artifact loaded by the publisher matches
 | CodeQL | Performs static analysis on Python and JavaScript | Coverage depends on language and query support |
 | Trivy image scan | Scans the built container for HIGH and CRITICAL vulnerabilities | A point-in-time scan; it does not prove an image is safe |
 | CycloneDX SBOM | Records components detected in source and image | Source and image SBOMs describe different inventories |
-| GitHub OIDC | Exchanges a GitHub identity token for temporary AWS credentials | AWS trust and permissions policies must be narrowly scoped |
+| GitHub OIDC | Exchanges a GitHub identity token for temporary AWS credentials in the reusable ECR publisher | AWS trust and permissions policies must be narrowly scoped |
 | Image artifact handoff | Compares the loaded image ID with the build output | Not a signature, attestation, or deployment verification |
 
 ### Important configuration notes
@@ -99,6 +99,7 @@ The image-ID comparison checks that the artifact loaded by the publisher matches
     reusable-security.yml
     reusable-container.yml
     reusable-sbom.yml
+    reusable-publish-ecr.yml
     dependency-review.yml
     sbom.yml
 app/
@@ -219,6 +220,7 @@ The image details view records the pushed image's tag, digest, repository, times
 - [Reusable security workflow: inputs and consumer setup](docs/reusable-security-workflow.md)
 - [Reusable container workflow: inputs and image handoff](docs/reusable-container-workflow.md)
 - [Reusable source SBOM workflow: inputs and release attachment](docs/reusable-sbom-workflow.md)
+- [Reusable Amazon ECR publisher: OIDC, inputs, and permissions](docs/reusable-ecr-publisher.md)
 
 ---
 

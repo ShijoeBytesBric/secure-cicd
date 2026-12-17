@@ -45,74 +45,20 @@ jobs:
       contents: read
 
   publish:
-    name: Publish scanned image to Amazon ECR
-    runs-on: ubuntu-latest
+    name: Reusable Amazon ECR publisher
     needs: [container]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/reusable-publish-ecr.yml
+    with:
+      image-id: ${{ needs.container.outputs.image_id }}
+      image-ref: ${{ needs.container.outputs.image_ref }}
+      image-artifact: ${{ needs.container.outputs.artifact_name }}
+      image-tag: ${{ github.sha }}
+    secrets:
+      AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+      ECR_REPOSITORY: ${{ secrets.ECR_REPOSITORY }}
     permissions:
       contents: read
       id-token: write
-    steps:
-      - name: Harden runner (egress audit)
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab  # v2.24.0
-        with:
-          egress-policy: audit
-          allowed-endpoints: >
-            api.github.com:443
-            objects.githubusercontent.com:443
-            objects-origin.githubusercontent.com:443
-            github.com:443
-            releases.githubusercontent.com:443
-            github-cloud.s3.amazonaws.com:443
-            objects-production.global.ssl.fastly.net:443
-            codeload.github.com:443
-            sts.amazonaws.com:443
-            api.ecr.${{ secrets.AWS_REGION }}.amazonaws.com:443
-            ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com:443
-
-      - name: Download scanned image
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with:
-          name: ${{ needs.container.outputs.artifact_name }}
-
-      - name: Load and verify scanned image
-        env:
-          EXPECTED_IMAGE_ID: ${{ needs.container.outputs.image_id }}
-          IMAGE_REF: ${{ needs.container.outputs.image_ref }}
-        run: |
-          docker load --input image.tar
-          actual_image_id="$(docker image inspect "$IMAGE_REF" --format='{{.Id}}')"
-          if [ "$actual_image_id" != "$EXPECTED_IMAGE_ID" ]; then
-            echo "::error::Downloaded image ID does not match the image that passed scanning."
-            exit 1
-          fi
-
-      - name: Configure AWS credentials via OIDC
-        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739  # v6.3.3
-        with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
-          aws-region: ${{ secrets.AWS_REGION }}
-          role-session-name: github-actions-${{ github.run_id }}
-          role-duration-seconds: 3600
-          allowed-account-ids: ${{ secrets.AWS_ACCOUNT_ID }}
-
-      - name: Login to Amazon ECR
-        id: login-ecr
-        uses: aws-actions/amazon-ecr-login@03f1aad4c6c7ffd436567f42f9384779290529bd  # v2.1.7
-
-      - name: Tag image for Amazon ECR
-        env:
-          SOURCE_IMAGE: ${{ needs.container.outputs.image_ref }}
-          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          REPOSITORY: ${{ secrets.ECR_REPOSITORY }}
-          IMAGE_TAG: ${{ github.sha }}
-        run: |
-          docker tag "$SOURCE_IMAGE" "${REGISTRY}/${REPOSITORY}:${IMAGE_TAG}"
-
-      - name: Push image to Amazon ECR
-        env:
-          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          REPOSITORY: ${{ secrets.ECR_REPOSITORY }}
-          IMAGE_TAG: ${{ github.sha }}
-        run: |
-          docker push ${REGISTRY}/${REPOSITORY}:${IMAGE_TAG}

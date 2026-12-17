@@ -15,8 +15,8 @@ This file records what is present in the repository. It does not imply that repo
 | Image handoff | Implemented | Scanned image is exported as a short-lived workflow artifact; publisher verifies the loaded image ID against the build job output |
 | Image SBOM | Implemented | Generated from the built container image |
 | Source SBOM | Implemented | Uploaded as a workflow artifact; attached to published releases |
-| AWS OIDC | Configured as an example | Requires matching AWS identity provider, trust policy, role permissions, and ECR repository |
-| ECR publishing | Implemented | Separate main-branch-only job obtains OIDC credentials and publishes the scanned commit-SHA-tagged image |
+| AWS OIDC | Configured as an example | Reusable publisher requires a matching AWS identity provider, repository/ref-scoped trust policy, role permissions, and ECR repository |
+| ECR publishing | In progress in PR #30 | Proposed reusable opt-in publisher obtains OIDC credentials in an isolated job and publishes the verified scanned image artifact; consumer must supply a narrowly scoped AWS role and ECR repository |
 | Action pinning | Implemented | Workflow action references use full commit SHAs; pins still need periodic review |
 | Runner egress enforcement | Not implemented | harden-runner is in audit mode and does not block network traffic |
 | Image signing | Not implemented | No image signature is produced |
