@@ -17,7 +17,7 @@
         "ecr:CompleteLayerUpload",
         "ecr:PutImage"
       ],
-      "Resource": "arn:aws:ecr:us-east-1:674070576535:repository/secure-cicd"
+      "Resource": "arn:aws:ecr:<AWS_REGION>:<AWS_ACCOUNT_ID>:repository/<ECR_REPOSITORY>"
     },
     {
       "Sid": "AllowECRRepositoryReadOperations",
@@ -29,7 +29,7 @@
         "ecr:DescribeImages",
         "ecr:ListImages"
       ],
-      "Resource": "arn:aws:ecr:us-east-1:674070576535:repository/secure-cicd"
+      "Resource": "arn:aws:ecr:<AWS_REGION>:<AWS_ACCOUNT_ID>:repository/<ECR_REPOSITORY>"
     }
   ]
 }
