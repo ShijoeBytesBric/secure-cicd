@@ -18,6 +18,7 @@ This file records what is present in the repository. It does not imply that repo
 | AWS OIDC | Configured as an example | Reusable publisher requires a matching AWS identity provider, repository/ref-scoped trust policy, role permissions, and ECR repository |
 | ECR publishing | Implemented | Reusable opt-in publisher obtains OIDC credentials in an isolated job and publishes the verified scanned image artifact; consumer must supply a narrowly scoped AWS role and ECR repository |
 | Consumer examples | Added; external validation pending | Copyable Python, Node.js, and container-only fixtures call reusable workflows at an immutable commit SHA; independent-repository execution remains to be verified |
+| Workflow versioning | Policy documented; first stable release pending | Semantic versioning, immutable SHA pinning, release checklist, and major-tag rules are documented; do not advertise `v1` until independent consumer validation passes |
 | Action pinning | Implemented | Workflow action references use full commit SHAs; pins still need periodic review |
 | Runner egress enforcement | Not implemented | harden-runner is in audit mode and does not block network traffic |
 | Image signing | Not implemented | No image signature is produced |
