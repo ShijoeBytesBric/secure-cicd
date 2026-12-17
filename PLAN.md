@@ -7,7 +7,7 @@ This file records what is present in the repository. It does not imply that repo
 | Secret scanning | Implemented | Gitleaks and TruffleHog run in CI |
 | Dependency review | Implemented | Runs for pull requests |
 | Filesystem scanning | Implemented | Trivy scans source dependencies, secrets, and license metadata |
-| Python dependency policy | Implemented | Checks declared Python packages against the repository policy |
+| Package policy | Implemented | Checks declared Node.js and Python packages against the repository policy |
 | Python dependency locking | Implemented | Dependencies are declared in `app/python/pyproject.toml`; committed `uv.lock` is enforced with `uv sync --locked` in CI and Docker |
 | Node.js dependency locking | Incomplete | No committed Node.js lockfile is currently part of the sample app |
 | Static analysis | Implemented | CodeQL analyzes JavaScript and Python |
