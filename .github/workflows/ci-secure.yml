@@ -27,87 +27,27 @@ jobs:
       contents: read
       security-events: write
 
-  build:
-    name: Build and scan container image
-    runs-on: ubuntu-latest
+  container:
+    name: Reusable container build and scan
     needs: [security]
+    uses: ./.github/workflows/reusable-container.yml
+    with:
+      dockerfile: app/Dockerfile
+      context: .
+      image-name: secure-cicd
+      image-tag: ${{ github.sha }}
+      severity: CRITICAL,HIGH
+      artifact-name: scanned-image
+      sbom-artifact-name: sbom-image
+      artifact-retention-days: 1
+      sbom-retention-days: 90
     permissions:
       contents: read
-    outputs:
-      image_id: ${{ steps.build-image.outputs.image_id }}
-    steps:
-      - name: Harden runner (egress allowlist)
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab  # v2.24.0
-        with:
-          egress-policy: audit
-          allowed-endpoints: >
-            api.github.com:443
-            objects.githubusercontent.com:443
-            objects-origin.githubusercontent.com:443
-            github.com:443
-            releases.githubusercontent.com:443
-            github-cloud.s3.amazonaws.com:443
-            objects-production.global.ssl.fastly.net:443
-            codeload.github.com:443
-            registry-1.docker.io:443
-            production.cloudflare.docker.com:443
-            pypi.org:443
-            files.pythonhosted.org:443
-
-      - name: Checkout source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-
-      - name: Build Docker image
-        id: build-image
-        run: |
-          docker build -t secure-cicd:${{ github.sha }} -f app/Dockerfile .
-          image_id="$(docker image inspect secure-cicd:${{ github.sha }} --format='{{.Id}}')"
-          echo "image_id=$image_id" >> "$GITHUB_OUTPUT"
-
-      - name: Scan built image with Trivy
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
-        with:
-          version: v0.77.0
-          image-ref: 'secure-cicd:${{ github.sha }}'
-          severity: 'CRITICAL,HIGH'
-          exit-code: '1'
-          ignore-unfixed: true
-        env:
-          TRIVY_DISABLE_VEX_NOTICE: 'true'
-
-      - name: Scan built image for SBOM
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
-        with:
-          version: v0.77.0
-          image-ref: 'secure-cicd:${{ github.sha }}'
-          format: 'cyclonedx'
-          output: 'sbom-image.cyclonedx.json'
-          ignore-unfixed: true
-        env:
-          TRIVY_DISABLE_VEX_NOTICE: 'true'
-
-      - name: Upload image SBOM as artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
-        with:
-          name: sbom-image
-          path: sbom-image.cyclonedx.json
-          retention-days: 90
-
-      - name: Export scanned image
-        run: docker save secure-cicd:${{ github.sha }} -o image.tar
-
-      - name: Upload scanned image
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
-        with:
-          name: scanned-image
-          path: image.tar
-          if-no-files-found: error
-          retention-days: 1
 
   publish:
     name: Publish scanned image to Amazon ECR
     runs-on: ubuntu-latest
-    needs: [build]
+    needs: [container]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
@@ -137,7 +77,7 @@ jobs:
 
       - name: Load and verify scanned image
         env:
-          EXPECTED_IMAGE_ID: ${{ needs.build.outputs.image_id }}
+          EXPECTED_IMAGE_ID: ${{ needs.container.outputs.image_id }}
           IMAGE_TAG: ${{ github.sha }}
         run: |
           docker load --input image.tar
