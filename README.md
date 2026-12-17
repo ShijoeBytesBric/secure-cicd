@@ -57,6 +57,7 @@ flowchart TD
 5. **Scan the built image.** Trivy blocks configured HIGH and CRITICAL findings and generates a CycloneDX image SBOM.
 6. **Separate build from publishing.** The build job exports the scanned image as a short-lived workflow artifact. The publisher loads it and compares its image ID with the ID emitted by the build job.
 7. **Publish with short-lived AWS credentials.** Only the separate publisher job requests `id-token: write`, assumes the configured IAM role through GitHub OIDC, and pushes the image to ECR using the source commit SHA as its tag.
+8. **Generate source inventory separately.** The SBOM workflow calls the reusable source-SBOM workflow on pushes, weekly schedules, and published releases. On releases, a separate job attaches the generated artifact with `contents: write` permission.
 
 The image-ID comparison checks that the artifact loaded by the publisher matches the image produced by the build job. It is not a cryptographic signature or independent provenance verification.
 
@@ -97,6 +98,7 @@ The image-ID comparison checks that the artifact loaded by the publisher matches
     ci-secure.yml
     reusable-security.yml
     reusable-container.yml
+    reusable-sbom.yml
     dependency-review.yml
     sbom.yml
 app/
@@ -216,6 +218,7 @@ The image details view records the pushed image's tag, digest, repository, times
 - [Reusable workflow architecture and migration plan](docs/reusable-workflow-migration.md)
 - [Reusable security workflow: inputs and consumer setup](docs/reusable-security-workflow.md)
 - [Reusable container workflow: inputs and image handoff](docs/reusable-container-workflow.md)
+- [Reusable source SBOM workflow: inputs and release attachment](docs/reusable-sbom-workflow.md)
 
 ---
 

@@ -4,7 +4,7 @@
 
 Evolve this repository from a single-application reference pipeline into a reusable GitHub Actions security and container-delivery framework. The migration must preserve the current pipeline's security boundaries while making application paths, supported languages, container build settings, and publication targets configurable.
 
-This document defines the target architecture and migration sequence. The architecture baseline and package-policy generalization are merged, and the reusable security workflow is merged. The reusable container workflow is being extracted in PR #28; the remaining SBOM, publishing, consumer-example, versioning, and adoption phases are pending.
+This document defines the target architecture and migration sequence. The architecture baseline, package-policy generalization, reusable security workflow, and reusable container workflow are merged. The reusable SBOM workflow is being extracted in PR #29; the remaining publishing, consumer-example, versioning, and adoption phases are pending.
 
 ## Design decisions
 
@@ -78,13 +78,13 @@ Responsibilities:
 - Optional package-policy enforcement when a policy and supported manifests are supplied.
 
 Candidate inputs:
-- `languages`: explicit language list for static analysis.
-- `scan-path`: source root, default `.`.
-- `python-project`: optional Python project path.
-- `node-project`: optional Node.js project path.
-- `package-policy`: optional policy file path.
+- `framework-ref`: framework revision used for the package-policy checker and tests.
+- `policy-file`: consumer policy path.
+- `node-package` and `python-project`: optional manifest paths.
+- `codeql-languages`: explicit CodeQL language list.
+- `validate-python-lock`: optional locked Python dependency validation.
 
-Security gates must not be silently bypassed by empty or malformed inputs. If a requested language or manifest is unsupported, fail with an actionable error rather than silently skipping the check.
+Security gates must not be silently bypassed by malformed inputs. Unsupported manifests or language selections should fail with actionable errors.
 
 ### Container workflow
 
@@ -100,9 +100,10 @@ Responsibilities:
 Candidate inputs:
 - `dockerfile`: default `Dockerfile`.
 - `context`: default `.`.
-- `image-name`: required or derived from a documented safe default.
-- `image-tag`: default to the source commit SHA.
-- `severity`: safe default `HIGH,CRITICAL`; consumers must not lower the gate without an explicit documented policy override.
+- `image-name`: required image name.
+- `image-tag`: source commit SHA for immutable identification.
+- `severity`: safe default `CRITICAL,HIGH`.
+- Artifact names and retention periods for the image and SBOM handoff.
 
 The publisher must consume the artifact produced by this workflow, not rebuild the image independently.
 
@@ -111,12 +112,9 @@ The publisher must consume the artifact produced by this workflow, not rebuild t
 Candidate file: `.github/workflows/reusable-sbom.yml`
 
 Responsibilities:
-- Generate a source SBOM from a configurable source root.
-- Optionally generate an image SBOM from an already-built image.
-- Upload artifacts with explicit names and retention.
-- Keep release attachment permissions in a release-only job.
-
-The initial format should remain CycloneDX to preserve compatibility with the existing implementation.
+- Generate a CycloneDX source SBOM from a configurable file or directory.
+- Upload the artifact with a configurable name and retention period.
+- Leave release attachment to a separate caller job with narrowly scoped write permission.
 
 ### AWS ECR publishing workflow
 
@@ -138,11 +136,11 @@ Each phase should be a separate pull request. Do not combine workflow extraction
 
 | PR | Scope | Acceptance criteria |
 |---|---|---|
-| 1. Architecture baseline | Record target architecture, contracts, invariants, and migration sequence | Documentation matches the current implementation and does not claim unfinished capabilities |
-| 2. Policy checker generalization | Add explicit CLI paths and schema validation; preserve the existing invocation as a compatibility wrapper | **Merged in PR #26**; configurable manifests and fail-closed validation added |
-| 3. Reusable security workflow | Extract source security checks behind typed inputs | **Merged in PR #27**; existing repo calls it with least-privilege permissions |
-| 4. Reusable container workflow | Extract configurable build, scan, SBOM, and image artifact handoff | In progress in PR #28; caller passes image ID/ref/artifact outputs to publisher for verification |
-| 5. Reusable SBOM workflow | Generalize source and image SBOM generation | Push, schedule, and release behaviour is retained; write permission remains release-only |
+| 1. Architecture baseline | Record target architecture, contracts, invariants, and migration sequence | **Merged in PR #25** |
+| 2. Policy checker generalization | Add explicit CLI paths and schema validation; preserve the existing invocation as a compatibility wrapper | **Merged in PR #26** |
+| 3. Reusable security workflow | Extract source security checks behind typed inputs | **Merged in PR #27** |
+| 4. Reusable container workflow | Extract configurable build, scan, SBOM, and image artifact handoff | **Merged in PR #28**; caller passes image ID/ref/artifact outputs to publisher for verification |
+| 5. Reusable SBOM workflow | Generalize source SBOM generation | In progress in PR #29; push, schedule, and release behaviour is retained; write permission remains release-only |
 | 6. Reusable ECR publisher | Extract OIDC/ECR publication as an opt-in workflow | No AWS credentials in validation jobs; exact trust and image identity checks remain |
 | 7. Consumer examples | Add independent minimal Python, Node.js, and container consumers | Examples work without depending on framework-local app paths |
 | 8. Versioning and releases | Document stable workflow references and compatibility policy | Consumers can pin a released version or immutable commit SHA |
