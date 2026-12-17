@@ -106,6 +106,10 @@ app/
   node/                 # Node.js sample service
   python/               # Python sample service and uv lockfile
   Dockerfile             # Container build definition
+examples/
+  python-consumer/       # Copyable Python consumer fixture
+  node-consumer/         # Copyable Node.js consumer fixture
+  container-consumer/    # Copyable container-only fixture
 docs/
   architecture.md
   deployment.md
@@ -221,6 +225,7 @@ The image details view records the pushed image's tag, digest, repository, times
 - [Reusable container workflow: inputs and image handoff](docs/reusable-container-workflow.md)
 - [Reusable source SBOM workflow: inputs and release attachment](docs/reusable-sbom-workflow.md)
 - [Reusable Amazon ECR publisher: OIDC, inputs, and permissions](docs/reusable-ecr-publisher.md)
+- [Consumer examples: Python, Node.js, and container-only](examples/README.md)
 
 ---
 
