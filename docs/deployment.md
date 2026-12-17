@@ -34,7 +34,7 @@ docker build -f app/Dockerfile -t secure-cicd:local .
 docker run --rm -p 5000:5000 secure-cicd:local
 ```
 
-Verify `http://localhost:5000/health). The container runs as a non-root user. The Dockerfile currently uses the floating `python:3.11-slim` tag and upgrades OS packages during the build; pin a digest and define a controlled patching strategy for reproducible production builds.
+Verify `http://localhost:5000/health`. The container runs as a non-root user. The Dockerfile currently uses the floating `python:3.11-slim` tag and upgrades OS packages during the build; pin a digest and define a controlled patching strategy for reproducible production builds.
 
 ## 2. Understand the AWS OIDC components
 
@@ -47,7 +47,7 @@ GitHub Actions requests an OIDC identity token and AWS STS exchanges it for temp
 | IAM permissions policy | Limits what the assumed role can do, here ECR push operations on one repository |
 | Workflow job permission | `id-token: write` allows the publisher job to request the OIDC token; it does not itself grant AWS permissions |
 
-The build-and-scan job has only repository read permission and does not assume the AWS role. The separate `publish` job has `id-token: write`, runs only for a push to `main), verifies the image artifact ID, then authenticates to ECR and pushes it.
+The build-and-scan job has only repository read permission and does not assume the AWS role. The separate `publish` job has `id-token: write`, runs only for a push to `main`, verifies the image artifact ID, then authenticates to ECR and pushes it.
 
 ## 3. Configure the AWS OIDC provider
 
@@ -58,13 +58,13 @@ In the AWS console:
 3. If it does not exist, choose **Add provider**.
 4. Select **OpenID Connect**.
 5. Set the provider URL to `https://token.actions.githubusercontent.com`.
-6. Set the audience to `sts.amazonaws.com) and add the provider.
+6. Set the audience to `sts.amazonaws.com` and add the provider.
 
 The provider is created once per AWS account and can be reused by multiple roles. Follow current AWS guidance if the console requests additional certificate/thumbprint configuration; do not copy an unrelated thumbprint.
 
 ## 4. Create or verify the ECR repository
 
-The workflow's example target is the private ECR repository `secure-cicd` in `us-east-1). Create it separately from the CI role:
+The workflow's example target is the private ECR repository `secure-cicd` in `us-east-1`. Create it separately from the CI role:
 
 ```bash
 aws ecr create-repository \
@@ -103,7 +103,7 @@ The workflow currently contains example account-specific values. Replace them ra
 ## 7. Verify the end-to-end workflow
 
 1. Open a pull request targeting `main`. Confirm secret scanning, dependency scanning, CodeQL, container build, Trivy image scan, and image SBOM generation run. Confirm there is no ECR publishing job for the pull request.
-2. After review and merge, inspect the push workflow run on `main).
+2. After review and merge, inspect the push workflow run on `main`.
 3. Confirm the build-and-scan job passed before the publisher starts.
 4. Confirm the publisher loads the artifact and verifies its image ID matches the build output.
 5. Confirm OIDC role assumption and ECR login succeed.
@@ -116,7 +116,7 @@ A successful CI run is not a substitute for deployment-side signature/provenance
 Configure these separately in GitHub; workflow YAML cannot enable them:
 
 - Replace the `@security-team` placeholder in `.github/CODEOWNERS`.
-- Protect `main) with a ruleset or branch protection policy; require reviews and the relevant status checks.
+- Protect `main` with a ruleset or branch protection policy; require reviews and the relevant status checks.
 - Enable secret scanning and push protection where available.
 - Review Actions permissions and third-party action pins regularly.
 
