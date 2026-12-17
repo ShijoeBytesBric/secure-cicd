@@ -106,9 +106,15 @@ credential. No AWS secrets are accepted by this reusable workflow.
   project layout selected by the consumer. Validate the configuration in a
   test consumer before relying on it.
 
-## Current limitations
+## Adoption notes and limitations
 
-This is the first reusable extraction. The container build, image scan, SBOM
-generation, and ECR publisher remain repository-specific and are not part of
-this workflow. Those will be extracted separately so consumers can adopt
-security checks without granting cloud publishing permissions.
+The container build and scan, source SBOM generation, and ECR publisher are
+available as separate reusable workflows. Consumers can adopt this security
+workflow without granting cloud publishing permissions, then add the other
+workflows as needed. Follow the [end-to-end consumer adoption guide](consumer-adoption-guide.md)
+to validate the complete setup in a separate repository.
+
+Runner egress hardening currently runs in audit mode, not enforcement mode.
+CodeQL language availability and build behavior depend on the selected
+languages and consumer project layout. Independent consumer execution is still
+required before the framework's first stable release.
