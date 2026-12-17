@@ -1,0 +1,6 @@
+approved_packages:
+  node: []
+  python:
+    - flask
+
+blocked_packages: []
