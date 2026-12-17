@@ -1,6 +1,9 @@
 # Dockerfile for the Python sample service.
 FROM python:3.11-slim
 
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
 WORKDIR /app
 
 # Copy application dependencies
@@ -12,10 +15,8 @@ RUN python -m pip install --no-cache-dir --upgrade \
     "wheel>=0.46.2"
 
 # Install application dependencies
-RUN python -m pip install --no-cache-dir -r requirements.txt
-
-# Verify dependency consistency
-RUN python -m pip check
+RUN python -m pip install --no-cache-dir -r requirements.txt \
+    && python -m pip check
 
 # Apply OS security updates
 RUN apt-get update \
@@ -25,8 +26,9 @@ RUN apt-get update \
 # Copy application source
 COPY app/python/ ./app/python/
 
-# Create non-root user
-RUN useradd -m -s /bin/bash appuser
+# Run with an unprivileged system account without an interactive shell.
+RUN groupadd --system appuser \
+    && useradd --system --gid appuser --no-create-home --shell /usr/sbin/nologin appuser
 
 USER appuser
 
