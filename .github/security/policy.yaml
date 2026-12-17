@@ -22,6 +22,9 @@ approved_packages:
     - flask           # web framework
     - requests        # HTTP client library
     - python-dotenv   # loads environment variables from .env (dev only)
+    - jaraco.context  # explicitly declared Python dependency
+    - setuptools      # Python packaging/build tooling
+    - wheel           # Python wheel build tooling
 
 # BLOCKED PACKAGES (deny-list). Explicitly forbidden even if not in approved list
 # (belt-and-suspenders: a package can never be used if it appears here).
