@@ -1,0 +1,44 @@
+name: Node.js consumer CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    uses: ShijoeBytesBric/secure-cicd/.github/workflows/reusable-security.yml@a6ee211a0c391c6ddeacb9f4f1bde6c244e4d5ec
+    with:
+      framework-ref: a6ee211a0c391c6ddeacb9f4f1bde6c244e4d5ec
+      policy-file: .github/security/policy.yaml
+      node-package: services/web/package.json
+      python-project: ""
+      codeql-languages: javascript
+    permissions:
+      contents: read
+      security-events: write
+
+  container:
+    needs: [security]
+    uses: ShijoeBytesBric/secure-cicd/.github/workflows/reusable-container.yml@a6ee211a0c391c6ddeacb9f4f1bde6c244e4d5ec
+    with:
+      dockerfile: services/web/Dockerfile
+      context: .
+      image-name: example-node-service
+      image-tag: ${{ github.sha }}
+      severity: CRITICAL,HIGH
+    permissions:
+      contents: read
+
+  source-sbom:
+    uses: ShijoeBytesBric/secure-cicd/.github/workflows/reusable-sbom.yml@a6ee211a0c391c6ddeacb9f4f1bde6c244e4d5ec
+    with:
+      scan-path: .
+      artifact-name: node-source-sbom
+      retention-days: 30
+    permissions:
+      contents: read
