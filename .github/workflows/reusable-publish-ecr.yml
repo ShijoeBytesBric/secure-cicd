@@ -1,0 +1,133 @@
+name: Reusable Amazon ECR Publisher
+
+on:
+  workflow_call:
+    inputs:
+      image-id:
+        description: Docker image ID emitted by the reusable container workflow.
+        required: true
+        type: string
+      image-ref:
+        description: Local image reference emitted by the reusable container workflow.
+        required: true
+        type: string
+      image-artifact:
+        description: Artifact containing the exact scanned image tarball.
+        required: true
+        type: string
+      image-tag:
+        description: Immutable tag to apply in ECR, normally the source commit SHA.
+        required: true
+        type: string
+    secrets:
+      AWS_ACCOUNT_ID:
+        description: 12-digit AWS account ID allowed for the assumed role.
+        required: true
+      AWS_REGION:
+        description: AWS region containing the ECR repository.
+        required: true
+      AWS_ROLE_ARN:
+        description: IAM role ARN assumed through GitHub OIDC.
+        required: true
+      ECR_REPOSITORY:
+        description: Target ECR repository name, optionally including namespace path.
+        required: true
+
+jobs:
+  publish:
+    name: Verify and publish scanned image to Amazon ECR
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Harden runner (egress audit)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+          allowed-endpoints: >
+            api.github.com:443
+            objects.githubusercontent.com:443
+            objects-origin.githubusercontent.com:443
+            github.com:443
+            releases.githubusercontent.com:443
+            github-cloud.s3.amazonaws.com:443
+            objects-production.global.ssl.fastly.net:443
+            codeload.github.com:443
+            sts.amazonaws.com:443
+            api.ecr.${{ secrets.AWS_REGION }}.amazonaws.com:443
+            ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com:443
+
+      - name: Validate publisher inputs
+        env:
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+          AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+          ECR_REPOSITORY: ${{ secrets.ECR_REPOSITORY }}
+          EXPECTED_IMAGE_ID: ${{ inputs.image-id }}
+          IMAGE_REF: ${{ inputs.image-ref }}
+          IMAGE_ARTIFACT: ${{ inputs.image-artifact }}
+          IMAGE_TAG: ${{ inputs.image-tag }}
+        run: |
+          set -euo pipefail
+
+          [[ "$AWS_ACCOUNT_ID" =~ ^[0-9]{12}$ ]] || { echo "::error::AWS_ACCOUNT_ID must contain exactly 12 digits."; exit 2; }
+          [[ "$AWS_REGION" =~ ^[a-z]{2}(-gov)?-[a-z]+-[0-9]+$ ]] || { echo "::error::AWS_REGION is invalid."; exit 2; }
+          [[ "$AWS_ROLE_ARN" == "arn:aws:iam::${AWS_ACCOUNT_ID}:role/"* ]] || { echo "::error::AWS_ROLE_ARN must be an IAM role in AWS_ACCOUNT_ID."; exit 2; }
+          [[ "$ECR_REPOSITORY" =~ ^[a-z0-9]+([._/-][a-z0-9]+)*$ ]] || { echo "::error::ECR_REPOSITORY is invalid."; exit 2; }
+          [[ "$EXPECTED_IMAGE_ID" =~ ^sha256:[a-f0-9]{64}$ ]] || { echo "::error::Expected image ID is invalid."; exit 2; }
+          [[ "$IMAGE_REF" =~ ^[a-z0-9._/-]+:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] || { echo "::error::Image reference is invalid."; exit 2; }
+          [[ "$IMAGE_ARTIFACT" =~ ^[A-Za-z0-9_.-]{1,128}$ ]] || { echo "::error::Image artifact name is invalid."; exit 2; }
+          [[ "$IMAGE_TAG" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] || { echo "::error::ECR image tag is invalid."; exit 2; }
+
+      - name: Download scanned image artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ inputs.image-artifact }}
+          path: .
+
+      - name: Load and verify scanned image
+        env:
+          EXPECTED_IMAGE_ID: ${{ inputs.image-id }}
+          IMAGE_REF: ${{ inputs.image-ref }}
+        run: |
+          set -euo pipefail
+          [[ -f image.tar ]] || { echo "::error::Scanned image artifact did not contain image.tar."; exit 1; }
+          docker load --input image.tar
+          actual_image_id="$(docker image inspect "$IMAGE_REF" --format='{{.Id}}')"
+          if [[ "$actual_image_id" != "$EXPECTED_IMAGE_ID" ]]; then
+            echo "::error::Downloaded image ID does not match the image that passed scanning."
+            exit 1
+          fi
+
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
+          role-session-name: github-actions-${{ github.run_id }}
+          role-duration-seconds: 3600
+          allowed-account-ids: ${{ secrets.AWS_ACCOUNT_ID }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@03f1aad4c6c7ffd436567f42f9384779290529bd # v2.1.7
+
+      - name: Tag scanned image for ECR
+        env:
+          SOURCE_IMAGE: ${{ inputs.image-ref }}
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          REPOSITORY: ${{ secrets.ECR_REPOSITORY }}
+          IMAGE_TAG: ${{ inputs.image-tag }}
+        run: |
+          set -euo pipefail
+          docker tag "$SOURCE_IMAGE" "${REGISTRY}/${REPOSITORY}:${IMAGE_TAG}"
+
+      - name: Push scanned image to ECR
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          REPOSITORY: ${{ secrets.ECR_REPOSITORY }}
+          IMAGE_TAG: ${{ inputs.image-tag }}
+        run: |
+          set -euo pipefail
+          docker push "${REGISTRY}/${REPOSITORY}:${IMAGE_TAG}"
