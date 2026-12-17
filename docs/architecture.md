@@ -44,7 +44,7 @@ This separation limits AWS publishing credentials to the job that needs them. Th
 | Secret detection | Gitleaks and TruffleHog | Cannot guarantee detection of every secret format or exposure |
 | Dependency risk | Trivy filesystem scan and Dependency Review | Results depend on manifests, lockfiles, vulnerability data, and scanner configuration |
 | Python dependency management | `pyproject.toml` plus committed `uv.lock`; CI and Docker use `uv sync --locked` | Lockfile reproducibility does not pin the OS or Docker base image |
-| Package policy | `check_approved_packages.py` checks declared Python dependencies against `policy.yaml` | Repository-specific allowlist, not a full composition policy engine |
+| Package policy | `check_approved_packages.py` checks declared Node.js and Python dependencies against `policy.yaml` | Repository-specific allowlist, not a full composition policy engine |
 | Static analysis | CodeQL analyzes JavaScript and Python | Findings depend on supported languages, build mode, and query coverage |
 | Container security | Trivy scans the built Python image and emits an image SBOM | Does not sign or attest the image |
 | Source inventory | Trivy generates a CycloneDX source SBOM | Source SBOM differs from final runtime image inventory |
