@@ -143,7 +143,7 @@ Each phase should be a separate pull request. Do not combine workflow extraction
 | 5. Reusable SBOM workflow | Generalize source SBOM generation | **Merged in PR #29**; push, schedule, and release behaviour is retained; write permission remains release-only |
 | 6. Reusable ECR publisher | Extract OIDC/ECR publication as an opt-in workflow | **Merged in PR #30**; no AWS credentials in validation jobs; exact trust and image identity checks remain |
 | 7. Consumer examples | Add minimal Python, Node.js, and container-only consumer fixtures | **Added in PR #31**; examples use different layouts and immutable workflow references; copy-and-run validation in independent repositories remains pending |
-| 8. Versioning and releases | Document stable workflow references and compatibility policy | Pending; consumers currently pin immutable commit SHAs |
+| 8. Versioning and releases | Document stable workflow references and compatibility policy | **Policy documented in `docs/versioning-and-releases.md`**; first stable release remains blocked on independent-consumer validation; consumers should pin immutable commit SHAs |
 | 9. Adoption documentation | Document inputs, permissions, secrets, trust policies, migration, and troubleshooting | Workflow-specific guides and example instructions exist; final end-to-end adoption validation remains pending |
 
 ## Security invariants
