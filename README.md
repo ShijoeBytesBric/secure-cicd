@@ -95,6 +95,7 @@ The image-ID comparison checks that the artifact loaded by the publisher matches
     ecr-push-trust-policy.json
   workflows/
     ci-secure.yml
+    reusable-security.yml
     dependency-review.yml
     sbom.yml
 app/
@@ -212,6 +213,7 @@ The image details view records the pushed image's tag, digest, repository, times
 - [Remediation guide](docs/remediation-guide.md)
 - [Implementation status and known gaps](PLAN.md)
 - [Reusable workflow architecture and migration plan](docs/reusable-workflow-migration.md)
+- [Reusable security workflow: inputs and consumer setup](docs/reusable-security-workflow.md)
 
 ---
 
