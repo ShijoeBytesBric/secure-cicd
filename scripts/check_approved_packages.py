@@ -49,7 +49,13 @@ def python_package_names(pyproject_path):
     with pyproject_path.open("rb") as file:
         project = tomllib.load(file)
 
-    dependencies = project.get("project", {}).get("dependencies", [])
+    project_metadata = project.get("project", {})
+    dependencies = list(project_metadata.get("dependencies", []))
+    for optional_group in project_metadata.get("optional-dependencies", {}).values():
+        dependencies.extend(optional_group)
+    for dependency_group in project.get("dependency-groups", {}).values():
+        dependencies.extend(dependency_group)
+
     names = set()
     for dependency in dependencies:
         match = re.match(r"\s*([A-Za-z0-9][A-Za-z0-9._-]*)", dependency)
