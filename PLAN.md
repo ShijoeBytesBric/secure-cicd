@@ -1,29 +1,30 @@
 # Implementation Status
 
-This file records what is present in the repository, not a claim that the controls are enabled in every adopting environment.
+This file records what is present in the repository. It does not imply that repository-level settings or controls are enabled in every adopting environment.
 
 | Area | Repository status | Notes |
 |---|---|---|
 | Secret scanning | Implemented | Gitleaks and TruffleHog run in CI |
 | Dependency review | Implemented | Runs for pull requests |
-| Filesystem scanning | Implemented | Trivy scans source dependencies, secrets, and licenses |
-| Package policy | Implemented | Checks declared packages in the sample manifests |
+| Filesystem scanning | Implemented | Trivy scans source dependencies, secrets, and license metadata |
+| Python dependency policy | Implemented | Checks declared Python packages against the repository policy |
+| Python dependency locking | Implemented | Dependencies are declared in `app/python/pyproject.toml`; committed `uv.lock` is enforced with `uv sync --locked` in CI and Docker |
+| Node.js dependency locking | Incomplete | No committed Node.js lockfile is currently part of the sample app |
 | Static analysis | Implemented | CodeQL analyzes JavaScript and Python |
 | Container build and scan | Implemented | Python image is built and scanned after the security jobs pass |
-| Image handoff | Implemented | The scanned image is exported as a short-lived workflow artifact; the publisher verifies the loaded image ID against the build job output |
+| Image handoff | Implemented | Scanned image is exported as a short-lived workflow artifact; publisher verifies the loaded image ID against the build job output |
 | Image SBOM | Implemented | Generated from the built container image |
 | Source SBOM | Implemented | Uploaded as a workflow artifact; attached to published releases |
 | AWS OIDC | Configured as an example | Requires matching AWS identity provider, trust policy, role permissions, and ECR repository |
-| ECR publishing | Implemented | A separate main-branch-only job obtains OIDC credentials and publishes the scanned commit-SHA-tagged image |
+| ECR publishing | Implemented | Separate main-branch-only job obtains OIDC credentials and publishes the scanned commit-SHA-tagged image |
 | Action pinning | Implemented | Workflow action references use full commit SHAs; pins still need periodic review |
-| Runner egress enforcement | Not implemented | harden-runner is in audit mode, which does not block network traffic |
+| Runner egress enforcement | Not implemented | harden-runner is in audit mode and does not block network traffic |
 | Image signing | Not implemented | No image signature is produced |
-| Image provenance verification | Not implemented | No deployment-side verification policy exists |
-| Branch protection | Not configured in repository | Must be enabled in GitHub settings |
+| Image provenance verification | Not implemented | No deployment-side verification policy exists; image-ID handoff verification is not provenance verification |
+| Branch protection | Not verified/configured in repository | Must be enabled and verified in GitHub settings |
 | CODEOWNERS enforcement | Not ready to rely on | `@security-team` is a placeholder and must be replaced |
-| Application test coverage | Incomplete | Node.js test command is a placeholder; no meaningful service tests are defined |
-| Reproducible dependency installs | Incomplete | Python manifest and tooling migrated to `uv` in this change; generated lockfile and CI validation are still pending |
-| Reproducible container base | Incomplete | The Dockerfile uses a floating `python:3.11-slim` tag and upgrades OS packages during the build; pin the base digest and define a controlled patching strategy |
+| Application test coverage | Incomplete | Node.js test command is a placeholder; meaningful service tests are not defined |
+| Reproducible container base | Incomplete | Dockerfile uses floating `python:3.11-slim` and upgrades OS packages during build; pin the base digest and define a controlled patching strategy |
 
 ## Definition of production readiness
 
