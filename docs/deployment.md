@@ -131,4 +131,4 @@ Configure these separately in GitHub; workflow YAML cannot enable them:
 - Python dependencies are locked with uv; the Node.js sample still needs a committed lockfile and meaningful automated tests.
 - No license file is currently present.
 
-See [Architecture and Control Boundaries](architecture.md) and [Implementation Status](../PLAN.md) for the control inventory and remaining work.
+See [Operations](operations.md) and [Implementation Status](../PLAN.md) for troubleshooting and current limitations.
