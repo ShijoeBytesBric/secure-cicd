@@ -15,31 +15,3 @@
   Reason: "Intentionally vulnerable package in sample app; see docs/remediation-guide.md"
   Owner: "security-team"
   ExpiryDate: "2027-12-31"
-
-- VulnerabilityID: CVE-2026-23949
-  PkgName: jaraco.context
-  Title: "Accepted risk - path traversal in tar archives not exploitable in our context"
-  Reason: "Package not used for untrusted tar extraction; update scheduled in next dependency review cycle"
-  Owner: "security-team"
-  ExpiryDate: "2027-12-31"
-
-- VulnerabilityID: CVE-2026-24049
-  PkgName: wheel
-  Title: "Accepted risk - wheel privilege escalation not exploitable in our context"
-  Reason: "Package not used for untrusted wheel installation; update scheduled in next dependency review cycle"
-  Owner: "security-team"
-  ExpiryDate: "2027-12-31"
-
-- VulnerabilityID: CVE-2026-23949
-  PkgName: jaraco.context (METADATA)
-  Title: "Accepted risk - path traversal in tar archives not exploitable in our context"
-  Reason: "Package not used for untrusted tar extraction; update scheduled in next dependency review cycle"
-  Owner: "security-team"
-  ExpiryDate: "2027-12-31"
-
-- VulnerabilityID: CVE-2026-24049
-  PkgName: wheel (METADATA)
-  Title: "Accepted risk - wheel privilege escalation not exploitable in our context"
-  Reason: "Package not used for untrusted wheel installation; update scheduled in next dependency review cycle"
-  Owner: "security-team"
-  ExpiryDate: "2027-12-31"
