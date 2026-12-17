@@ -9,6 +9,21 @@ The repository contains small Python and Node.js services so the pipeline can de
 
 ---
 
+## Reusable framework adoption
+
+This repository also provides four reusable GitHub Actions workflows for source security, container build/scan, source SBOM generation, and optional AWS ECR publication.
+
+Start with the [end-to-end consumer adoption guide](docs/consumer-adoption-guide.md), then choose a [Python, Node.js, or container-only fixture](examples/README.md). The fixtures must be copied into separate consumer repositories for portability testing. Use immutable commit-SHA references until independent-consumer acceptance is complete and a stable release is published.
+
+- [Reusable workflow architecture and migration plan](docs/reusable-workflow-migration.md)
+- [Reusable security workflow](docs/reusable-security-workflow.md)
+- [Reusable container workflow](docs/reusable-container-workflow.md)
+- [Reusable source SBOM workflow](docs/reusable-sbom-workflow.md)
+- [Reusable ECR publisher](docs/reusable-ecr-publisher.md)
+- [Versioning and release policy](docs/versioning-and-releases.md)
+
+---
+
 ## At a glance
 
 | Area | Implementation |
@@ -112,6 +127,7 @@ examples/
   container-consumer/    # Copyable container-only fixture
 docs/
   architecture.md
+  consumer-adoption-guide.md
   deployment.md
   pipeline-setup-checklist.md
   remediation-guide.md
@@ -221,6 +237,7 @@ The image details view records the pushed image's tag, digest, repository, times
 - [Remediation guide](docs/remediation-guide.md)
 - [Implementation status and known gaps](PLAN.md)
 - [Reusable workflow architecture and migration plan](docs/reusable-workflow-migration.md)
+- [End-to-end consumer adoption guide](docs/consumer-adoption-guide.md)
 - [Reusable security workflow: inputs and consumer setup](docs/reusable-security-workflow.md)
 - [Reusable container workflow: inputs and image handoff](docs/reusable-container-workflow.md)
 - [Reusable source SBOM workflow: inputs and release attachment](docs/reusable-sbom-workflow.md)
