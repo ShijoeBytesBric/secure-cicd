@@ -382,6 +382,13 @@ Both `jaraco.context` (CVE-2026-23949) and `wheel` (CVE-2026-24049) have fixes a
 **Files changed:**
 - `.trivyignore` — Added exclusion entries for CVE-2026-23949 (jaraco.context) and CVE-2026-24049 (wheel)
 
+**Additional fix: Trivy `.trivyignore` PkgName matching for Python METADATA packages**
+
+Trivy reports Python packages scanned from METADATA as `jaraco.context (METADATA)` and `wheel (METADATA)` (with the `(METADATA)` suffix). The `.trivyignore` `PkgName` field must match exactly. Added both the plain package name and the `(METADATA)`-suffixed variant for each CVE.
+
+**Files changed:**
+- `.trivyignore` — Added `jaraco.context (METADATA)` and `wheel (METADATA)` variants for both CVEs
+
 **Additional fix: Trivy `ignore-unfixed` for OS packages without fixes**
 
 Both Trivy scans now use `ignore-unfixed: true`, so OS packages without available fixes (Debian 13.8 packages like bsdutils, dpkg, util-linux, etc.) will not block the pipeline. Only vulnerabilities with available fixes will cause the scan to fail.
