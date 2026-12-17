@@ -10,154 +10,27 @@ permissions:
   contents: read
 
 jobs:
-  secret-scan:
-    name: Secret scanning
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Harden runner (egress allowlist)
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab  # v2.24.0
-        with:
-          egress-policy: audit  # observes traffic; does not block outbound connections
-          allowed-endpoints: >
-            api.github.com:443
-            objects.githubusercontent.com:443
-            objects-origin.githubusercontent.com:443
-            github.com:443
-            releases.githubusercontent.com:443
-            github-cloud.s3.amazonaws.com:443
-            objects-production.global.ssl.fastly.net:443
-            codeload.github.com:443
-
-      - name: Checkout source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          fetch-depth: 0  # full history required for gitleaks
-
-      - name: Run gitleaks (git history + diff)
-        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e  # v3.0.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_LICENSE_KEY: ${{ secrets.GITLEAKS_LICENSE_KEY }}
-
-      - name: Run trufflehog (verified secrets only)
-        uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71  # v3.100.1
-        with:
-          path: ./
-          extra_args: --only-verified
-
-  dependency-scan:
-    name: Dependency scanning
-    runs-on: ubuntu-latest
+  security:
+    name: Reusable security checks
+    uses: ./.github/workflows/reusable-security.yml
+    with:
+      framework-ref: main
+      policy-file: .github/security/policy.yaml
+      node-package: app/node/package.json
+      python-project: app/python/pyproject.toml
+      codeql-languages: javascript,python
+      validate-python-lock: true
+      python-working-directory: app/python
+    secrets:
+      GITLEAKS_LICENSE_KEY: ${{ secrets.GITLEAKS_LICENSE_KEY }}
     permissions:
       contents: read
       security-events: write
-    steps:
-      - name: Harden runner (egress allowlist)
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab  # v2.24.0
-        with:
-          egress-policy: audit  # observes traffic; does not block outbound connections
-          allowed-endpoints: >
-            api.github.com:443
-            objects.githubusercontent.com:443
-            objects-origin.githubusercontent.com:443
-            github.com:443
-            releases.githubusercontent.com:443
-            github-cloud.s3.amazonaws.com:443
-            objects-production.global.ssl.fastly.net:443
-            codeload.github.com:443
-            registry.npmjs.org:443
-            pypi.org:443
-            files.pythonhosted.org:443
-
-      - name: Checkout source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9  # v9.0.0
-        with:
-          version: "0.10.0"
-          enable-cache: true
-          cache-dependency-glob: app/python/uv.lock
-
-      - name: Validate and install locked Python dependencies
-        working-directory: app/python
-        env:
-          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/secure-cicd-venv
-        run: uv sync --locked
-
-      - name: Run Trivy filesystem scan (vuln, secret, license)
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
-        with:
-          version: v0.77.0
-          scan-type: 'fs'
-          scan-ref: '.'
-          scanners: 'vuln,secret,license'
-          severity: 'CRITICAL,HIGH'
-          limit-severities-for-sarif: true # Keep the SARIF scan and exit-code gate scoped to HIGH/CRITICAL.
-          exit-code: '1'  # Fail on HIGH/CRITICAL findings; the SARIF upload below still runs.
-          ignore-unfixed: true
-          vuln-type: 'os,library'
-          format: 'sarif'
-          output: 'trivy-results.sarif'
-        env:
-          TRIVY_DISABLE_VEX_NOTICE: 'true'
-
-      - name: Upload Trivy results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
-        with:
-          sarif_file: 'trivy-results.sarif'
-        if: always()
-
-      - name: Test package policy checker
-        run: python -m unittest discover -s tests -p 'test_*.py'
-
-      - name: Check approved packages against policy
-        if: always()
-        run: python scripts/check_approved_packages.py
-
-  sast:
-    name: SAST (CodeQL)
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      security-events: write
-    steps:
-      - name: Harden runner (egress allowlist)
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab  # v2.24.0
-        with:
-          egress-policy: audit  # observes traffic; does not block outbound connections
-          allowed-endpoints: >
-            api.github.com:443
-            objects.githubusercontent.com:443
-            objects-origin.githubusercontent.com:443
-            github.com:443
-            releases.githubusercontent.com:443
-            github-cloud.s3.amazonaws.com:443
-            objects-production.global.ssl.fastly.net:443
-            codeload.github.com:443
-
-      - name: Checkout source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-
-      - name: Initialize CodeQL
-        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
-        with:
-          languages: 'javascript,python'
-
-      - name: Autobuild
-        uses: github/codeql-action/autobuild@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
-
-      - name: Perform CodeQL analysis
-        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
-        with:
-          category: '/language:javascript,python'
 
   build:
     name: Build and scan container image
     runs-on: ubuntu-latest
-    needs: [secret-scan, dependency-scan, sast]
+    needs: [security]
     permissions:
       contents: read
     outputs:
