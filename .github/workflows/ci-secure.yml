@@ -81,7 +81,8 @@ jobs:
           scan-ref: '.'
           scanners: 'vuln,secret,license'
           severity: 'CRITICAL,HIGH'
-          exit-code: '1'  # Fail on policy violations; the SARIF upload below still runs.
+          limit-severities-for-sarif: true # Keep the SARIF scan and exit-code gate scoped to HIGH/CRITICAL.
+          exit-code: '1'  # Fail on HIGH/CRITICAL findings; the SARIF upload below still runs.
           ignore-unfixed: true
           vuln-type: 'os,library'
           format: 'sarif'
