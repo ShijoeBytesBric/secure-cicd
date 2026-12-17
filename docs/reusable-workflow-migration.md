@@ -77,6 +77,15 @@ Responsibilities:
 - Static analysis for explicitly selected languages.
 - Optional package-policy enforcement when a policy and supported manifests are supplied.
 
+Candidate inputs:
+- `framework-ref`: framework revision used for the package-policy checker and tests.
+- `policy-file`: consumer policy path.
+- `node-package` and `python-project`: optional manifest paths.
+- `codeql-languages`: explicit CodeQL language list.
+- `validate-python-lock`: optional locked Python dependency validation.
+
+Security gates must not be silently bypassed by malformed inputs. Unsupported manifests or language selections should fail with actionable errors.
+
 ### Container workflow
 
 Candidate file: `.github/workflows/reusable-container.yml`
@@ -87,6 +96,16 @@ Responsibilities:
 - Generate an image SBOM.
 - Export the exact scanned image as a workflow artifact.
 - Publish a stable image identifier/digest output for downstream verification.
+
+Candidate inputs:
+- `dockerfile`: default `Dockerfile`.
+- `context`: default `.`.
+- `image-name`: required image name.
+- `image-tag`: source commit SHA for immutable identification.
+- `severity`: safe default `CRITICAL,HIGH`.
+- Artifact names and retention periods for the image and SBOM handoff.
+
+The publisher must consume the artifact produced by this workflow, not rebuild the image independently.
 
 ### SBOM workflow
 
