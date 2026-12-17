@@ -13,7 +13,7 @@ WORKDIR /app
 # then remove uv itself from the final image.
 COPY app/python/pyproject.toml app/python/uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
-    python -m pip install --no-cache-dir "uv==0.10.0" \
+    python -m pip install --no-cache-dir --upgrade "setuptools>=80.10.1" "wheel>=0.46.2" "uv==0.10.0" \
     && uv sync --locked --no-dev --no-install-project \
     && uv pip check \
     && /usr/local/bin/python -m pip uninstall -y uv
