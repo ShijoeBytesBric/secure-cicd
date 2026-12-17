@@ -226,6 +226,7 @@ The image details view records the pushed image's tag, digest, repository, times
 - [Reusable source SBOM workflow: inputs and release attachment](docs/reusable-sbom-workflow.md)
 - [Reusable Amazon ECR publisher: OIDC, inputs, and permissions](docs/reusable-ecr-publisher.md)
 - [Consumer examples: Python, Node.js, and container-only](examples/README.md)
+- [Reusable workflow versioning and release policy](docs/versioning-and-releases.md)
 
 ---
 
