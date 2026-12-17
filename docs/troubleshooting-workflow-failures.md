@@ -57,11 +57,11 @@ MalformedPolicyDocument
 ```
 
 ### Root Cause
-The IAM role `github-actions-role`, OIDC provider, ECR repository, and permissions policy do not exist in your AWS account yet. The workflow references `arn:aws:iam::674070576535:role/github-actions-role`, but that role hasn't been created.
+The IAM role, OIDC provider, ECR repository, or permissions policy may not exist in your AWS account, or the repository Actions secrets may not match those resources. Verify `AWS_ROLE_ARN`, `AWS_ACCOUNT_ID`, `AWS_REGION`, and `ECR_REPOSITORY` under **Settings → Secrets and variables → Actions**.
 
 ### Fix
 Follow the steps in `docs/pipeline-setup-checklist.md`:
-1. Create ECR repository `secure-cicd` in `us-east-1`
+1. Create the ECR repository named by `ECR_REPOSITORY` in `AWS_REGION`
 2. Create OIDC identity provider `https://token.actions.githubusercontent.com` (audience `sts.amazonaws.com`)
 3. Create IAM policy `github-actions-ecr-push` from `.github/security/ecr-push-policy.json`
 4. Create IAM role `github-actions-role` with trust policy from `.github/security/ecr-push-trust-policy.json`
@@ -116,9 +116,9 @@ ECR push/pull operations fail with `RepositoryNotFoundException` or `AccessDenie
 The ECR repository doesn't exist in AWS, or its name/region/account ID doesn't match the ARN in `.github/security/ecr-push-policy.json`.
 
 ### Fix
-1. Create the ECR repository `secure-cicd` in `us-east-1` (or your target region)
-2. Confirm the repository ARN matches: `arn:aws:ecr:us-east-1:674070576535:repository/secure-cicd`
-3. Update `.github/security/ecr-push-policy.json` if the region or account ID differs
+1. Confirm the ECR repository named by `ECR_REPOSITORY` exists in `AWS_REGION`.
+2. Confirm its ARN matches the values used in `.github/security/ecr-push-policy.json`.
+3. Replace the template placeholders in the IAM policy with your account, Region, and repository values before applying it.
 
 ---
 
