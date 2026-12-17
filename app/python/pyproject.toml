@@ -5,7 +5,7 @@ description = "Sample Python service for the secure CI/CD reference project"
 requires-python = ">=3.11"
 dependencies = [
     "flask==2.3.3",
-    "requests==2.32.3",
+    "requests==2.34.2",
     "python-dotenv==1.0.0",
     "jaraco.context==6.1.0",
     "wheel==0.46.2",
