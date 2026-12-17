@@ -16,7 +16,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     python -m pip install --no-cache-dir "uv==0.10.0" \
     && uv sync --locked --no-dev --no-install-project \
     && uv pip check \
-    && python -m pip uninstall -y uv
+    && /usr/local/bin/python -m pip uninstall -y uv
 
 # Apply OS security updates.
 RUN apt-get update \
