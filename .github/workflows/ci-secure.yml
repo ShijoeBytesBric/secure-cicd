@@ -85,8 +85,9 @@ jobs:
           scan-ref: '.'
           scanners: 'vuln,secret,license'
           severity: 'CRITICAL,HIGH'
-          exit-code: '1'
+          exit-code: '0'  # Always generate and upload SARIF, even when findings exist.
           ignore-unfixed: true
+          vuln-type: 'os,library'
           format: 'sarif'
           output: 'trivy-results.sarif'
         env:
@@ -97,6 +98,22 @@ jobs:
         with:
           sarif_file: 'trivy-results.sarif'
         if: always()
+
+      # Keep the blocking security gate, but print the findings in the job log.
+      - name: Enforce HIGH/CRITICAL vulnerability policy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          version: v0.77.0
+          scan-type: 'fs'
+          scan-ref: '.'
+          scanners: 'vuln,secret,license'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          format: 'table'
+        env:
+          TRIVY_DISABLE_VEX_NOTICE: 'true'
 
       - name: Check approved packages against policy
         run: python scripts/check_approved_packages.py
