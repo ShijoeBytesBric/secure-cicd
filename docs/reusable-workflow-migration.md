@@ -4,7 +4,7 @@
 
 Evolve this repository from a single-application reference pipeline into a reusable GitHub Actions security and container-delivery framework. The migration must preserve the current pipeline's security boundaries while making application paths, supported languages, container build settings, and publication targets configurable.
 
-This document defines the target architecture and migration sequence. It is a design contract, not a claim that the reusable workflows have already been implemented.
+This document defines the target architecture and migration sequence. The architecture baseline and package-policy generalization are merged, and the reusable security workflow is merged. The reusable container workflow is being extracted in PR #28; the remaining SBOM, publishing, consumer-example, versioning, and adoption phases are pending.
 
 ## Design decisions
 
@@ -139,9 +139,9 @@ Each phase should be a separate pull request. Do not combine workflow extraction
 | PR | Scope | Acceptance criteria |
 |---|---|---|
 | 1. Architecture baseline | Record target architecture, contracts, invariants, and migration sequence | Documentation matches the current implementation and does not claim unfinished capabilities |
-| 2. Policy checker generalization | Add explicit CLI paths and schema validation; preserve the existing invocation as a compatibility wrapper | Existing pipeline passes unchanged; custom Python-only, Node-only, and combined projects are tested |
-| 3. Reusable security workflow | Extract source security checks behind typed inputs | Existing repo calls the reusable workflow; permissions remain least-privilege |
-| 4. Reusable container workflow | Extract configurable build, scan, SBOM, and image artifact handoff | Existing image is built and scanned once; publisher verifies the same image |
+| 2. Policy checker generalization | Add explicit CLI paths and schema validation; preserve the existing invocation as a compatibility wrapper | **Merged in PR #26**; configurable manifests and fail-closed validation added |
+| 3. Reusable security workflow | Extract source security checks behind typed inputs | **Merged in PR #27**; existing repo calls it with least-privilege permissions |
+| 4. Reusable container workflow | Extract configurable build, scan, SBOM, and image artifact handoff | In progress in PR #28; caller passes image ID/ref/artifact outputs to publisher for verification |
 | 5. Reusable SBOM workflow | Generalize source and image SBOM generation | Push, schedule, and release behaviour is retained; write permission remains release-only |
 | 6. Reusable ECR publisher | Extract OIDC/ECR publication as an opt-in workflow | No AWS credentials in validation jobs; exact trust and image identity checks remain |
 | 7. Consumer examples | Add independent minimal Python, Node.js, and container consumers | Examples work without depending on framework-local app paths |
