@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # Dockerfile for the Python sample service.
 FROM python:3.11-slim
 
@@ -14,6 +15,7 @@ COPY app/python/pyproject.toml app/python/uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     python -m pip install --no-cache-dir "uv==0.10.0" \
     && uv sync --locked --no-dev --no-install-project \
+    && uv pip check \
     && python -m pip uninstall -y uv
 
 # Apply OS security updates.
