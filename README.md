@@ -13,7 +13,7 @@ Four reusable workflows are provided:
 
 ## Pipeline
 
-\`\`\`mermaid
+```mermaid
 flowchart TD
   A[Push or pull request] --> B[Reusable security checks]
   B --> C[Build and scan container]
@@ -24,44 +24,44 @@ flowchart TD
   G --> H[Verify image ID]
   H --> I[AWS OIDC authentication]
   I --> J[Push image to ECR]
-\`\`\`
+```
 
-Pull requests run security checks and container scanning without AWS credentials. Only a trusted push to \`main\`, after the container workflow succeeds, can invoke the separate publisher. The publisher does not rebuild the image.
+Pull requests run security checks and container scanning without AWS credentials. Only a trusted push to `main`, after the container workflow succeeds, can invoke the separate publisher. The publisher does not rebuild the image.
 
 ## Use the reusable workflows
 
 Start with [consumer examples](examples/README.md), then read the [reusable workflow guide](docs/reusable-workflows.md) for inputs, outputs, permissions, secrets, and consumer setup.
 
-Pin external workflow calls to a reviewed immutable commit SHA. Do not use \`main\` as the production reference. Independent consumer-repository validation is required before publishing a stable major release.
+Pin external workflow calls to a reviewed immutable commit SHA. Do not use `main` as the production reference. Independent consumer-repository validation is required before publishing a stable major release.
 
 ## Run locally
 
 **Python** (Python 3.11 and [uv](https://docs.astral.sh/uv/)):
 
-\`\`\`bash
+```bash
 cd app/python
 uv sync --locked
 uv run python src/app.py
-\`\`\`
+```
 
 Health endpoint: http://localhost:5000/health
 
 **Node.js** (supported Node.js LTS):
 
-\`\`\`bash
+```bash
 cd app/node
 npm install
 npm start
-\`\`\`
+```
 
 Health endpoint: http://localhost:3000/health
 
 **Container**, from the repository root:
 
-\`\`\`bash
+```bash
 docker build -f app/Dockerfile -t secure-cicd:local .
 docker run --rm -p 5000:5000 secure-cicd:local
-\`\`\`
+```
 
 ## Security boundaries
 
@@ -75,7 +75,7 @@ The image-ID comparison is an identity consistency check, not a signature or pro
 
 ## Repository layout
 
-\`\`\`text
+```text
 .github/workflows/   Caller and reusable GitHub Actions workflows
 .github/security/    Package policy and AWS IAM policy examples
 app/python/          Python sample and uv lockfile
@@ -84,7 +84,7 @@ examples/            Python, Node.js, and container consumer fixtures
 docs/                Reusable workflow and AWS deployment guides
 scripts/             Shared package-policy checker
 tests/               Package-policy checker tests
-\`\`\`
+```
 
 ## Deploy to Amazon ECR
 

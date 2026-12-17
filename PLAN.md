@@ -7,7 +7,7 @@ This records repository-level status. It does not prove account-level settings a
 | Secret scanning | Implemented | Gitleaks and TruffleHog |
 | Dependency and filesystem scanning | Implemented | Trivy and Dependency Review |
 | Package policy | Implemented | Checks declared Node.js and Python packages |
-| Python dependency locking | Implemented | \`uv.lock\` validated with \`uv sync --locked\` |
+| Python dependency locking | Implemented | `uv.lock` validated with `uv sync --locked` |
 | Node.js dependency locking | Incomplete | No committed lockfile in sample |
 | Static analysis | Implemented | CodeQL for JavaScript and Python |
 | Container build and scan | Implemented | Trivy blocks configured HIGH/CRITICAL findings |
@@ -19,7 +19,7 @@ This records repository-level status. It does not prove account-level settings a
 | Runner egress enforcement | Not implemented | harden-runner uses audit mode |
 | Image signing/provenance verification | Not implemented | Image ID comparison is not signing or provenance |
 | Branch protection | External configuration | Enable and verify in GitHub settings |
-| CODEOWNERS | Needs configuration | Replace \`@security-team\` placeholder |
+| CODEOWNERS | Needs configuration | Replace `@security-team` placeholder |
 | Application tests | Incomplete | Node.js test command is a placeholder |
 | Reproducible container base | Incomplete | Base image tag is not digest-pinned |
 | License | Missing | No repository license file |
