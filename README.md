@@ -71,7 +71,7 @@ docker run --rm -p 5000:5000 secure-cicd:local
 - The publisher verifies that the downloaded image ID matches the image produced by the scan workflow.
 - Trivy gates configured HIGH and CRITICAL findings.
 
-The image-ID comparison is an identity consistency check, not a signature or provenance verification. Runner network hardening is in audit mode, not enforcement mode. The Docker base image is not digest-pinned. The Node.js sample does not yet include a committed lockfile or meaningful automated service tests. See [implementation status](PLAN.md).
+The image-ID comparison is an identity consistency check, not a signature or provenance verification. Runner network hardening is in audit mode, not enforcement mode. The Docker base image is not digest-pinned. The Node.js sample does not yet include a committed lockfile or meaningful automated service tests. See [operations and troubleshooting](docs/operations.md) for operational boundaries.
 
 ## Repository layout
 
@@ -95,7 +95,6 @@ AWS OIDC and ECR are optional. Follow the [deployment guide](docs/deployment.md)
 - [Reusable workflows and consumer setup](docs/reusable-workflows.md)
 - [AWS OIDC and ECR deployment](docs/deployment.md)
 - [Operations and troubleshooting](docs/operations.md)
-- [Implementation status and known limitations](PLAN.md)
 - [Consumer examples](examples/README.md)
 
 ## Project scope
