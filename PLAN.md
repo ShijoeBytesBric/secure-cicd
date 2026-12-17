@@ -16,7 +16,8 @@ This file records what is present in the repository. It does not imply that repo
 | Image SBOM | Implemented | Generated from the built container image |
 | Source SBOM | Implemented | Uploaded as a workflow artifact; attached to published releases |
 | AWS OIDC | Configured as an example | Reusable publisher requires a matching AWS identity provider, repository/ref-scoped trust policy, role permissions, and ECR repository |
-| ECR publishing | In progress in PR #30 | Proposed reusable opt-in publisher obtains OIDC credentials in an isolated job and publishes the verified scanned image artifact; consumer must supply a narrowly scoped AWS role and ECR repository |
+| ECR publishing | Implemented | Reusable opt-in publisher obtains OIDC credentials in an isolated job and publishes the verified scanned image artifact; consumer must supply a narrowly scoped AWS role and ECR repository |
+| Consumer examples | Added; external validation pending | Copyable Python, Node.js, and container-only fixtures call reusable workflows at an immutable commit SHA; independent-repository execution remains to be verified |
 | Action pinning | Implemented | Workflow action references use full commit SHAs; pins still need periodic review |
 | Runner egress enforcement | Not implemented | harden-runner is in audit mode and does not block network traffic |
 | Image signing | Not implemented | No image signature is produced |
