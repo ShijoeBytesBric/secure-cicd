@@ -1,0 +1,31 @@
+name: Container-only consumer CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  container:
+    uses: ShijoeBytesBric/secure-cicd/.github/workflows/reusable-container.yml@a6ee211a0c391c6ddeacb9f4f1bde6c244e4d5ec
+    with:
+      dockerfile: deploy/Dockerfile
+      context: .
+      image-name: example-static-site
+      image-tag: ${{ github.sha }}
+      severity: CRITICAL,HIGH
+    permissions:
+      contents: read
+
+  source-sbom:
+    uses: ShijoeBytesBric/secure-cicd/.github/workflows/reusable-sbom.yml@a6ee211a0c391c6ddeacb9f4f1bde6c244e4d5ec
+    with:
+      scan-path: .
+      artifact-name: static-site-source-sbom
+      retention-days: 30
+    permissions:
+      contents: read
