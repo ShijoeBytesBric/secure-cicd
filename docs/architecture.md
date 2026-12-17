@@ -71,7 +71,7 @@ The following cannot be guaranteed by workflow files alone:
 
 - Enable secret scanning and push protection in repository settings where available.
 - Replace the `@security-team` placeholder in `.github/CODEOWNERS` with a real team or user that can review changes.
-- Protect `main) with a ruleset or branch protection rule. Require reviews and the CI checks relevant to the merge policy.
+- Protect `main` with a ruleset or branch protection rule. Require reviews and the CI checks relevant to the merge policy.
 - Review GitHub Actions repository and organization policies.
 
 Until repository rules are configured and verified, workflow checks alone are not a complete merge gate.
