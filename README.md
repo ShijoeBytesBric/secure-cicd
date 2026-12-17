@@ -104,7 +104,7 @@ The Dockerfile uses `python:3.11-slim`, installs the locked runtime dependencies
 
 ## GitHub Actions and AWS setup
 
-The workflows run for pull requests targeting `main` and pushes to `main`. The ECR publishing job runs only on a push to `main), after the security checks and image scan pass.
+The workflows run for pull requests targeting `main` and pushes to `main`. The ECR publishing job runs only on a push to `main, after the security checks and image scan pass.
 
 To configure the AWS publishing path:
 
@@ -113,7 +113,7 @@ To configure the AWS publishing path:
 3. Create an IAM role whose trust policy restricts the subject to this repository's `main` branch.
 4. Attach a least-privilege permissions policy scoped to the target ECR repository. The registry authorization action `ecr:GetAuthorizationToken` requires `Resource: "*"`; repository operations should be scoped to the repository ARN.
 5. Set the role ARN, AWS Region, and ECR repository name in `.github/workflows/ci-secure.yml` for your environment.
-6. Push to `main) and verify the commit-SHA image tag and digest in ECR.
+6. Push to `main` and verify the commit-SHA image tag and digest in ECR.
 
 This repository currently contains example account-specific AWS values. Replace them when adapting the project. AWS credentials are obtained through OIDC; do not add long-lived AWS access keys to GitHub secrets. The pipeline uses the automatically provided `GITHUB_TOKEN`; a GitHub App is not required.
 
