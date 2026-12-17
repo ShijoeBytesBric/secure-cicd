@@ -15,10 +15,11 @@ The project demonstrates source and image scanning, secret detection, dependency
 | Static analysis | CodeQL | Analyzes the JavaScript and Python sample code |
 | Container build | Docker | Builds the Python sample image after the security jobs pass |
 | Image checks | Trivy | Blocks images with configured HIGH or CRITICAL vulnerabilities and generates an image SBOM |
-| Artifact publishing | Amazon ECR | Publishes images from trusted pushes to `main`, tagged with the source commit SHA |
+| Artifact handoff | GitHub Actions artifact | Transfers the exact scanned image to a separate publishing job and verifies its image ID after loading |
+| Artifact publishing | Amazon ECR | A separate, trusted job obtains AWS credentials through OIDC and publishes the scanned image from pushes to `main`, tagged with the source commit SHA |
 | Source inventory | Trivy | Generates a CycloneDX source SBOM, retained as a workflow artifact and attached to published releases |
 
-The workflows also use full commit-SHA action references and job-level GitHub token permissions. The runner hardening steps currently run in **audit mode**; they record network activity but do not block outbound connections.
+The build-and-scan job has no AWS OIDC permission. Only the ECR publishing job receives `id-token: write` and assumes the AWS role. Pull requests build and scan but cannot publish. The runner hardening steps currently run in **audit mode**; they record network activity but do not block outbound connections.
 
 ## Repository layout
 
@@ -32,6 +33,7 @@ The workflows also use full commit-SHA action references and job-level GitHub to
     dependency-review.yml
     sbom.yml
 .gitleaks.toml
+.dockerignore
 app/
   node/
   python/
@@ -72,7 +74,7 @@ npm start
 
 The health endpoint is available at `http://localhost:3000/health`.
 
-These are demonstration applications. The Python app uses Flask's development server; use a production WSGI server and an application-specific deployment configuration before deploying it. The Dockerfile also uses the floating `python:3.11-slim` tag and upgrades OS packages during the build. For reproducible production builds, pin the base image by digest and define a controlled base-image and OS patching process.
+These are demonstration applications. The Python app uses Flask's development server; use a production WSGI server and an application-specific deployment configuration before deploying it. The Dockerfile still uses the floating `python:3.11-slim` tag and upgrades OS packages during the build. For reproducible production builds, pin the base image by digest and define a controlled base-image and OS patching process.
 
 ## Run the container locally
 
@@ -87,7 +89,7 @@ Then request `http://localhost:5000/health`.
 
 ## GitHub and AWS setup
 
-The workflows run automatically for pull requests targeting `main` and pushes to `main`. The ECR publishing steps run only for a push to `main`; pull requests build and scan but do not receive AWS credentials or publish an image.
+The workflows run automatically for pull requests targeting `main` and pushes to `main`. The ECR publishing job runs only for a push to `main`; pull requests build and scan but do not receive AWS credentials or publish an image.
 
 To use the AWS publishing path:
 
