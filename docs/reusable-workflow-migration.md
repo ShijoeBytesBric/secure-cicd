@@ -4,7 +4,7 @@
 
 Evolve this repository from a single-application reference pipeline into a reusable GitHub Actions security and container-delivery framework. The migration must preserve the current pipeline's security boundaries while making application paths, supported languages, container build settings, and publication targets configurable.
 
-This document defines the target architecture and migration sequence. The architecture baseline, package-policy generalization, reusable security workflow, and reusable container workflow are merged. The reusable SBOM workflow is being extracted in PR #29; the remaining publishing, consumer-example, versioning, and adoption phases are pending.
+This document defines the target architecture and migration sequence. The architecture baseline, package-policy generalization, reusable security workflow, reusable container workflow, and reusable source SBOM workflow are merged. The reusable ECR publisher is being extracted in PR #30; consumer examples, versioning, and adoption phases remain pending.
 
 ## Design decisions
 
@@ -65,7 +65,7 @@ The current application samples remain useful as integration fixtures. Do not mo
 
 ## Reusable workflow contracts
 
-The exact input schemas will be finalized in the implementation PRs. The initial public contracts should be deliberately small.
+The public workflow contracts are documented alongside each reusable workflow. Keep their inputs deliberately small and validate all externally supplied values.
 
 ### Security workflow
 
