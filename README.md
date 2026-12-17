@@ -179,33 +179,29 @@ aws ecr describe-images \
   --output table
 ```
 
-### Console evidence
+### Pipeline execution
 
-The following image slots are intentionally reserved for real screenshots from the configured environment. Add screenshots after capturing them; redact account identifiers or other details you do not want to publish.
+The following captures show a successful run of the workflow and the resulting image in the private ECR repository.
 
-> **Screenshot placeholder — Amazon ECR repository**
->
-> Capture the ECR console showing the `secure-cicd` repository, image tags, push timestamps, and image digests.
->
-> File to add: `docs/images/ecr-repository.png`
->
-> <!-- Add after uploading the screenshot: ![Amazon ECR repository showing image tags and digests](docs/images/ecr-repository.png) -->
+**GitHub Actions — security checks and image publication**
 
-> **Screenshot placeholder — GitHub Actions pipeline**
->
-> Capture a successful workflow run showing the security jobs, container build and scan, and the separate ECR publisher job.
->
-> File to add: `docs/images/github-actions-pipeline.png`
->
-> <!-- Add after uploading the screenshot: ![GitHub Actions secure CI pipeline run](docs/images/github-actions-pipeline.png) -->
+The run completed with all six displayed checks successful, including the container build and scan, dependency scanning, source SBOM generation, CodeQL, secret scanning, and the separate ECR publishing job.
 
-> **Screenshot placeholder — ECR image details**
->
-> Capture one image's details page showing its commit-SHA tag, digest, and scan status if image scanning is enabled for the repository.
->
-> File to add: `docs/images/ecr-image-details.png`
->
-> <!-- Add after uploading the screenshot: ![Amazon ECR image details](docs/images/ecr-image-details.png) -->
+![GitHub Actions run showing six successful pipeline checks](docs/images/github-actions-pipeline.webp)
+
+**Amazon ECR — repository images**
+
+The repository view shows the published commit-SHA image tag, image entries, creation time, and stored image size.
+
+![Amazon ECR secure-cicd repository image list](docs/images/ecr-repository.webp)
+
+**Amazon ECR — published image details**
+
+The image details view records the pushed image's tag, digest, repository, timestamp, and size. The AWS registry account identifier has been redacted from this screenshot.
+
+![Amazon ECR image details with registry account identifier redacted](docs/images/ecr-image-details.webp)
+
+> **Scanning distinction:** The ECR details page displays `Scan not found`. This is the status of ECR-native scanning in the captured console view; it does not indicate a failed GitHub Actions scan. The pipeline performs its own Trivy image scan before the publisher job pushes the image to ECR. These are separate scanning mechanisms, and this screenshot is not evidence that ECR-native scanning completed.
 
 ## Documentation
 
