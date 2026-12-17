@@ -6,7 +6,7 @@ requires-python = ">=3.11"
 dependencies = [
     "flask==2.3.3",
     "requests==2.32.3",
-    "python-dotenv==1.0.0",
+    "python-dotenv==1.2.4",
     "jaraco.context==6.1.0",
     "wheel==0.46.2",
     "setuptools>=80.10.1",
