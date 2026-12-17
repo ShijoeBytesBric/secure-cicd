@@ -251,8 +251,8 @@ jobs:
             objects-production.global.ssl.fastly.net:443
             codeload.github.com:443
             sts.amazonaws.com:443
-            api.ecr.us-east-1.amazonaws.com:443
-            674070576535.dkr.ecr.us-east-1.amazonaws.com:443
+            api.ecr.${{ secrets.AWS_REGION }}.amazonaws.com:443
+            ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com:443
 
       - name: Download scanned image
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
@@ -274,11 +274,11 @@ jobs:
       - name: Configure AWS credentials via OIDC
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739  # v6.3.3
         with:
-          role-to-assume: arn:aws:iam::674070576535:role/github-actions-role
-          aws-region: us-east-1
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
           role-session-name: github-actions-${{ github.run_id }}
           role-duration-seconds: 3600
-          allowed-account-ids: 674070576535
+          allowed-account-ids: ${{ secrets.AWS_ACCOUNT_ID }}
 
       - name: Login to Amazon ECR
         id: login-ecr
@@ -287,7 +287,7 @@ jobs:
       - name: Tag image for Amazon ECR
         env:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          REPOSITORY: secure-cicd
+          REPOSITORY: ${{ secrets.ECR_REPOSITORY }}
           IMAGE_TAG: ${{ github.sha }}
         run: |
           docker tag secure-cicd:${IMAGE_TAG} ${REGISTRY}/${REPOSITORY}:${IMAGE_TAG}
@@ -295,7 +295,7 @@ jobs:
       - name: Push image to Amazon ECR
         env:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          REPOSITORY: secure-cicd
+          REPOSITORY: ${{ secrets.ECR_REPOSITORY }}
           IMAGE_TAG: ${{ github.sha }}
         run: |
           docker push ${REGISTRY}/${REPOSITORY}:${IMAGE_TAG}

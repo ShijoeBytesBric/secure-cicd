@@ -64,7 +64,9 @@ The provider is created once per AWS account and can be reused by multiple roles
 
 ## 4. Create or verify the ECR repository
 
-The workflow's example target is the private ECR repository `secure-cicd` in `us-east-1`. Create it separately from the CI role:
+The publisher workflow reads `AWS_ACCOUNT_ID`, `AWS_REGION`, `AWS_ROLE_ARN`, and `ECR_REPOSITORY` from GitHub repository Actions secrets. Configure all four under **Settings → Secrets and variables → Actions → Repository secrets**. The sample commands below use `secure-cicd` and `us-east-1`; replace them with your own repository and Region when adapting the example.
+
+Create the private ECR repository separately from the CI role:
 
 ```bash
 aws ecr create-repository \
@@ -82,7 +84,7 @@ The repository contains example policy documents:
 - `.github/security/ecr-push-trust-policy.json` — who may assume the role.
 - `.github/security/ecr-push-policy.json` — ECR permissions granted to the role.
 
-Review both files before applying them. Replace account, Region, repository, owner, and repository subject values for your environment. Keep the trust policy restricted to the exact repository and `main` branch; avoid wildcard subjects.
+Review both files before applying them. Replace the `<AWS_ACCOUNT_ID>`, `<AWS_REGION>`, and `<ECR_REPOSITORY>` placeholders with your AWS values, and replace the GitHub owner/repository subject if adapting the project. Keep the trust policy restricted to the exact repository and `main` branch; avoid wildcard subjects.
 
 The permissions policy should allow `ecr:GetAuthorizationToken` on `*` because that registry-level action does not support repository-level resource scoping. Scope image upload operations to the target repository ARN. Do not attach broad managed policies simply for convenience.
 
@@ -98,7 +100,7 @@ Review the `publish` job in `.github/workflows/ci-secure.yml` and verify:
 - `REPOSITORY` matches the ECR repository name.
 - The harden-runner endpoint list reflects required endpoints for the job.
 
-The workflow currently contains example account-specific values. Replace them rather than copying them into another repository unchanged. Do not add static AWS keys as GitHub secrets.
+The workflow reads its account, Region, role ARN, and ECR repository from the four repository secrets listed above. Do not add static AWS access keys as GitHub secrets; OIDC supplies temporary credentials.
 
 ## 7. Verify the end-to-end workflow
 

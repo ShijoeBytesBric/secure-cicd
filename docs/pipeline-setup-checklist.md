@@ -24,7 +24,14 @@ This checklist describes the current `secure-cicd` repository configuration and 
 
 ## 2. AWS environment checklist
 
-The workflow currently uses example values for AWS account `674070576535`, Region `us-east-1`, role `github-actions-role`, and ECR repository `secure-cicd`. Verify these against your own AWS environment before reusing the configuration.
+The publisher workflow reads its AWS configuration from repository Actions secrets. Configure these under **Settings → Secrets and variables → Actions → Repository secrets** before enabling ECR publishing:
+
+- `AWS_ACCOUNT_ID` — 12-digit AWS account ID.
+- `AWS_REGION` — ECR Region (for example, `us-east-1`).
+- `AWS_ROLE_ARN` — full IAM role ARN trusted by this repository's GitHub OIDC identity.
+- `ECR_REPOSITORY` — ECR repository name (for example, `secure-cicd`).
+
+The workflow uses GitHub OIDC and temporary credentials; do not add long-lived AWS access keys. The IAM JSON files in this repository are templates: replace their `<AWS_ACCOUNT_ID>`, `<AWS_REGION>`, and `<ECR_REPOSITORY>` placeholders with your AWS values before applying them in IAM.
 
 - [ ] Private ECR repository exists in the configured Region.
 - [ ] IAM OIDC provider exists for `https://token.actions.githubusercontent.com`.
