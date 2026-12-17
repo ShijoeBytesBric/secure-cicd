@@ -1,30 +1,89 @@
-# Secure CI/CD Reference Project
+# Secure CI/CD Pipeline
 
-A reference repository for building a security-focused GitHub Actions pipeline around a small Python and Node.js sample application.
+A hands-on reference implementation of a security-focused CI/CD pipeline built with **GitHub Actions, Docker, Trivy, CodeQL, uv, and Amazon ECR**.
 
-The project demonstrates secret detection, dependency vulnerability scanning, package policy checks, CodeQL analysis, SBOM generation, short-lived AWS authentication through GitHub OIDC, and publishing a scanned container image to Amazon ECR.
+The repository contains small Python and Node.js services so the pipeline can demonstrate how application code moves through security checks, containerization, image scanning, software inventory generation, and controlled publication to a private container registry.
 
-> **Scope:** This is a learning and adaptation reference, not a drop-in production platform. Review the configuration, replace repository-specific values, enable repository protections, and validate the pipeline in your own environment before relying on it.
+[![Secure CI Pipeline](https://github.com/ShijoeBytesBric/secure-cicd/actions/workflows/ci-secure.yml/badge.svg?branch=main)](https://github.com/ShijoeBytesBric/secure-cicd/actions/workflows/ci-secure.yml)
+[![SBOM Workflow](https://github.com/ShijoeBytesBric/secure-cicd/actions/workflows/sbom.yml/badge.svg?branch=main)](https://github.com/ShijoeBytesBric/secure-cicd/actions/workflows/sbom.yml)
 
-## What the pipeline does
+---
 
-| Stage | Control | What it provides |
+## At a glance
+
+| Area | Implementation |
+|---|---|
+| CI orchestration | GitHub Actions |
+| Secret detection | Gitleaks and TruffleHog |
+| Dependency and filesystem scanning | Trivy and GitHub Dependency Review |
+| Static application security testing | CodeQL for Python and JavaScript |
+| Dependency management | uv with a committed Python lockfile |
+| Container build | Docker BuildKit |
+| Container vulnerability scanning | Trivy |
+| Software inventory | CycloneDX SBOMs for source and container image |
+| Cloud authentication | GitHub Actions OIDC with AWS IAM |
+| Container registry | Amazon Elastic Container Registry (ECR) |
+
+## Pipeline design
+
+The pipeline separates **validation and image creation** from **cloud publication**. Pull requests targeting `main` run the checks and build/scan the container, but do not receive AWS credentials. A push to `main` can publish the image only after the build-and-scan job succeeds.
+
+```mermaid
+flowchart TD
+    A[Code change] --> B[GitHub Actions]
+    B --> C[Secret scanning<br/>Gitleaks + TruffleHog]
+    B --> D[Dependency checks<br/>Trivy + Dependency Review + package policy]
+    B --> E[Static analysis<br/>CodeQL]
+    C --> F[Build container]
+    D --> F
+    E --> F
+    F --> G[Trivy image scan]
+    G --> H[Generate image SBOM]
+    G --> I[Export scanned image]
+    I --> J{Push to main?}
+    J -->|No: pull request| K[Validation complete]
+    J -->|Yes| L[Separate publisher job]
+    L --> M[Verify image ID]
+    M --> N[Assume AWS role through OIDC]
+    N --> O[Push commit-tagged image to ECR]
+```
+
+### What happens at each stage
+
+1. **Inspect source changes.** Gitleaks scans repository history and TruffleHog checks for verified secrets.
+2. **Check dependencies.** Trivy scans the repository filesystem; Dependency Review evaluates dependency changes; a small policy script checks declared packages against the repository allowlist.
+3. **Analyze application code.** CodeQL analyzes the Python and JavaScript code.
+4. **Build only after checks pass.** Docker builds the Python service image using the committed uv lockfile.
+5. **Scan the built image.** Trivy blocks configured HIGH and CRITICAL findings and generates a CycloneDX image SBOM.
+6. **Separate build from publishing.** The build job exports the scanned image as a short-lived workflow artifact. The publisher loads it and compares its image ID with the ID emitted by the build job.
+7. **Publish with short-lived AWS credentials.** Only the separate publisher job requests `id-token: write`, assumes the configured IAM role through GitHub OIDC, and pushes the image to ECR using the source commit SHA as its tag.
+
+The image-ID comparison checks that the artifact loaded by the publisher matches the image produced by the build job. It is not a cryptographic signature or independent provenance verification.
+
+## Security controls and boundaries
+
+| Control | What it does | Current boundary |
 |---|---|---|
-| Pull request checks | Gitleaks and TruffleHog | Detects likely secrets in repository content and history |
-| Dependency checks | Trivy, Dependency Review, package policy script | Finds known vulnerabilities and checks declared Python packages against repository policy |
-| Python dependency management | uv with `pyproject.toml` and committed `uv.lock` | Reproducible, lockfile-enforced Python dependency installation in CI and Docker builds |
-| Static analysis | CodeQL | Analyzes the JavaScript and Python sample code |
-| Container build | Docker BuildKit | Builds the Python sample image after security jobs pass |
-| Image checks | Trivy | Fails on configured HIGH or CRITICAL vulnerabilities and generates an image SBOM |
-| Artifact handoff | GitHub Actions artifact | Transfers the exact scanned image to a separate publishing job; the publisher verifies its image ID after loading |
-| Artifact publishing | Amazon ECR | A separate job obtains AWS credentials through OIDC and publishes the scanned image from pushes to `main`, tagged with the source commit SHA |
-| Source inventory | Trivy | Generates a CycloneDX source SBOM, retained as a workflow artifact and attached to published releases |
+| Gitleaks + TruffleHog | Detects likely exposed credentials | No scanner can guarantee detection of every secret |
+| Trivy filesystem scan | Checks repository dependencies, secrets, and licenses | Depends on supported manifests and vulnerability data |
+| Dependency Review | Evaluates dependency changes | Configured to fail on HIGH severity runtime changes |
+| Package policy check | Compares declared Python and Node.js packages with `.github/security/policy.yaml` | A repository allowlist, not a complete policy engine |
+| CodeQL | Performs static analysis on Python and JavaScript | Coverage depends on language and query support |
+| Trivy image scan | Scans the built container for HIGH and CRITICAL vulnerabilities | A point-in-time scan; it does not prove an image is safe |
+| CycloneDX SBOM | Records components detected in source and image | Source and image SBOMs describe different inventories |
+| GitHub OIDC | Exchanges a GitHub identity token for temporary AWS credentials | AWS trust and permissions policies must be narrowly scoped |
+| Image artifact handoff | Compares the loaded image ID with the build output | Not a signature, attestation, or deployment verification |
 
-The build-and-scan job does not receive AWS OIDC permission. Only the ECR publishing job has `id-token: write` and assumes the AWS role. Pull requests build and scan but cannot publish. Runner hardening currently runs in **audit mode**: it observes network activity but does not block outbound connections.
+### Important configuration notes
 
-The image-ID check protects the artifact handoff against accidental or unexpected image substitution. It is not a cryptographic signature or an independent provenance verification.
+- Runner network hardening currently runs in **audit mode**. It observes outbound connections; it does not enforce an egress allowlist.
+- The image is scanned before publication, but image signing and deployment-side signature/provenance verification are not configured.
+- The Dockerfile uses the floating `python:3.11-slim` tag rather than a digest.
+- GitHub repository protections, secret scanning, and push protection must be configured in repository settings; workflow YAML alone does not enable them.
+- The Node.js sample does not yet have a committed dependency lockfile or meaningful automated service tests.
+- The repository does not currently include a license.
 
-## Repository layout
+## Repository structure
 
 ```text
 .github/
@@ -38,15 +97,10 @@ The image-ID check protects the artifact handoff against accidental or unexpecte
     ci-secure.yml
     dependency-review.yml
     sbom.yml
-.gitleaks.toml
-.dockerignore
 app/
-  node/
-  python/
-    .python-version
-    pyproject.toml
-    uv.lock
-  Dockerfile
+  node/                 # Node.js sample service
+  python/               # Python sample service and uv lockfile
+  Dockerfile             # Container build definition
 docs/
   architecture.md
   deployment.md
@@ -59,11 +113,11 @@ PLAN.md
 README.md
 ```
 
-## Run the sample applications locally
+## Run the applications locally
 
-### Python
+### Python service
 
-Requires Python 3.11 and [uv](https://docs.astral.sh/uv/). Dependencies are declared in `app/python/pyproject.toml`; exact resolved versions are recorded in `app/python/uv.lock`.
+Requires Python 3.11 and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 cd app/python
@@ -71,11 +125,11 @@ uv sync --locked
 uv run python src/app.py
 ```
 
-Add or remove dependencies with `uv add <package>` and `uv remove <package>`. After changing dependency declarations, run `uv lock`, review the lockfile diff, and commit both `pyproject.toml` and `uv.lock`. CI and Docker use `uv sync --locked`, which fails rather than silently changing an out-of-date lockfile.
+Health endpoint: [http://localhost:5000/health](http://localhost:5000/health)
 
-The health endpoint is available at `http://localhost:5000/health`.
+Python dependencies are declared in `app/python/pyproject.toml` and resolved versions are recorded in `app/python/uv.lock`. Use `uv add` or `uv remove` to change dependencies, then run `uv lock` and commit both files. CI and Docker use `uv sync --locked`, which fails if the lockfile is out of date.
 
-### Node.js
+### Node.js service
 
 Requires a supported Node.js LTS release.
 
@@ -85,61 +139,83 @@ npm install
 npm start
 ```
 
-The health endpoint is available at `http://localhost:3000/health`. The Node.js sample does not currently have a committed dependency lockfile or meaningful automated service tests; treat this as a remaining reproducibility and test-coverage gap.
+Health endpoint: [http://localhost:3000/health](http://localhost:3000/health)
 
-These are demonstration applications. The Python app uses Flask's development server; use a production WSGI server and an application-specific deployment configuration before deploying it.
+The Node.js sample currently uses package version ranges without a committed lockfile. Its present test script is a placeholder, not a substantive automated test suite.
 
-## Build and run the container locally
+## Build and run the container
 
-From the repository root:
+Run these commands from the repository root:
 
 ```bash
 docker build -f app/Dockerfile -t secure-cicd:local .
 docker run --rm -p 5000:5000 secure-cicd:local
 ```
 
-Then request `http://localhost:5000/health`.
+Then check [http://localhost:5000/health](http://localhost:5000/health).
 
-The Dockerfile uses `python:3.11-slim`, installs the locked runtime dependencies with uv, applies OS package updates, and runs as a non-root user. It uses a floating base-image tag rather than a digest; pin the base image by digest and define a controlled patching process for reproducible production builds.
+The image uses a slim Python base, installs locked runtime dependencies, applies OS package updates, and runs the service as a non-root user. BuildKit caching is used for dependency installation.
 
-## GitHub Actions and AWS setup
+## Amazon ECR publishing
 
-The workflows run for pull requests targeting `main` and pushes to `main`. The ECR publishing job runs only on a push to `main, after the security checks and image scan pass.
+The workflow is configured with an example private ECR target in `us-east-1`. The AWS account, role, region, and repository values in the workflow and IAM policies are environment-specific; review them before adapting this configuration.
 
-To configure the AWS publishing path:
+At a high level, the AWS side requires:
 
-1. Create a private ECR repository named `secure-cicd` in the configured AWS Region, or update the workflow and IAM policy for your repository name.
-2. Configure the GitHub Actions OIDC identity provider in AWS with provider URL `https://token.actions.githubusercontent.com` and audience `sts.amazonaws.com`.
-3. Create an IAM role whose trust policy restricts the subject to this repository's `main` branch.
-4. Attach a least-privilege permissions policy scoped to the target ECR repository. The registry authorization action `ecr:GetAuthorizationToken` requires `Resource: "*"`; repository operations should be scoped to the repository ARN.
-5. Set the role ARN, AWS Region, and ECR repository name in `.github/workflows/ci-secure.yml` for your environment.
-6. Push to `main` and verify the commit-SHA image tag and digest in ECR.
+- An IAM OIDC identity provider for `https://token.actions.githubusercontent.com` with audience `sts.amazonaws.com`.
+- An IAM role trust policy restricted to this repository and the intended branch.
+- A least-privilege permissions policy for pushing to the target ECR repository.
+- A private ECR repository matching the workflow configuration.
 
-This repository currently contains example account-specific AWS values. Replace them when adapting the project. AWS credentials are obtained through OIDC; do not add long-lived AWS access keys to GitHub secrets. The pipeline uses the automatically provided `GITHUB_TOKEN`; a GitHub App is not required.
+The publisher uses temporary credentials from OIDC. Do not add long-lived AWS access keys to GitHub secrets.
 
-## Repository settings and remaining hardening
+After a successful push to `main`, the image is tagged with the full source commit SHA. The image digest can be checked in the ECR console or with the AWS CLI:
 
-Workflow YAML cannot enable all repository-level protections. Before treating this as a production control set:
+```bash
+aws ecr describe-images \
+  --repository-name secure-cicd \
+  --region us-east-1 \
+  --query 'imageDetails[*].[imageTags,imageDigest,imagePushedAt]' \
+  --output table
+```
 
-- Enable secret scanning and push protection if available for the repository.
-- Replace the `@security-team` placeholder in `.github/CODEOWNERS` with real maintainers.
-- Protect `main` with a ruleset or branch protection rule. Require relevant CI checks and reviews, and prevent force pushes and deletion.
-- Review GitHub Actions permissions and third-party action updates.
-- Decide whether runner egress should be enforced. The current `harden-runner` configuration is audit-only, not an egress firewall.
-- Add meaningful tests for both sample applications and a Node.js lockfile.
-- Pin the Docker base image by digest and define an OS patching strategy.
-- Add image signing and deployment-side provenance/signature verification if required by the deployment threat model.
-- Document any scanner exception with an owner, justification, and expiry.
+### Console evidence
+
+The following image slots are intentionally reserved for real screenshots from the configured environment. Add screenshots after capturing them; redact account identifiers or other details you do not want to publish.
+
+> **Screenshot placeholder — Amazon ECR repository**
+>
+> Capture the ECR console showing the `secure-cicd` repository, image tags, push timestamps, and image digests.
+>
+> File to add: `docs/images/ecr-repository.png`
+>
+> <!-- Add after uploading the screenshot: ![Amazon ECR repository showing image tags and digests](docs/images/ecr-repository.png) -->
+
+> **Screenshot placeholder — GitHub Actions pipeline**
+>
+> Capture a successful workflow run showing the security jobs, container build and scan, and the separate ECR publisher job.
+>
+> File to add: `docs/images/github-actions-pipeline.png`
+>
+> <!-- Add after uploading the screenshot: ![GitHub Actions secure CI pipeline run](docs/images/github-actions-pipeline.png) -->
+
+> **Screenshot placeholder — ECR image details**
+>
+> Capture one image's details page showing its commit-SHA tag, digest, and scan status if image scanning is enabled for the repository.
+>
+> File to add: `docs/images/ecr-image-details.png`
+>
+> <!-- Add after uploading the screenshot: ![Amazon ECR image details](docs/images/ecr-image-details.png) -->
 
 ## Documentation
 
 - [Architecture and control boundaries](docs/architecture.md)
-- [Deployment guide, including AWS OIDC and ECR](docs/deployment.md)
+- [Deployment guide: GitHub OIDC and Amazon ECR](docs/deployment.md)
 - [Pipeline setup checklist](docs/pipeline-setup-checklist.md)
 - [Troubleshooting workflow failures](docs/troubleshooting-workflow-failures.md)
-- [Finding remediation guide](docs/remediation-guide.md)
+- [Remediation guide](docs/remediation-guide.md)
 - [Implementation status and known gaps](PLAN.md)
 
-## License
+---
 
-No license file is currently present. Add a license before redistributing or adopting this repository as an open-source project.
+**Project scope:** This is a reference implementation for learning, testing, and adapting security controls in a CI/CD workflow. Review the configuration and close the documented gaps before using it as a production delivery platform.
