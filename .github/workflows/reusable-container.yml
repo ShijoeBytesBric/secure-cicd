@@ -1,0 +1,183 @@
+name: Reusable Container Build and Scan
+
+on:
+  workflow_call:
+    inputs:
+      dockerfile:
+        description: "Dockerfile path relative to the repository root."
+        required: false
+        type: string
+        default: Dockerfile
+      context:
+        description: "Docker build context path."
+        required: false
+        type: string
+        default: .
+      image-name:
+        description: "Local image name without a tag."
+        required: true
+        type: string
+      image-tag:
+        description: "Image tag; defaults should be supplied by the caller (normally the source commit SHA)."
+        required: true
+        type: string
+      severity:
+        description: "Trivy severity levels that fail the image scan."
+        required: false
+        type: string
+        default: CRITICAL,HIGH
+      artifact-name:
+        description: "Artifact name used to hand off the exact scanned image to a downstream publisher."
+        required: false
+        type: string
+        default: scanned-image
+      sbom-artifact-name:
+        description: "Artifact name for the CycloneDX image SBOM."
+        required: false
+        type: string
+        default: sbom-image
+      artifact-retention-days:
+        description: "Retention period for the image artifact."
+        required: false
+        type: number
+        default: 1
+      sbom-retention-days:
+        description: "Retention period for the image SBOM artifact."
+        required: false
+        type: number
+        default: 90
+    outputs:
+      image_id:
+        description: "Docker image ID of the image that passed scanning."
+        value: ${{ jobs.build.outputs.image_id }}
+      image_ref:
+        description: "Local image reference built and scanned by this workflow."
+        value: ${{ jobs.build.outputs.image_ref }}
+      artifact_name:
+        description: "Artifact containing the exact scanned image tarball."
+        value: ${{ jobs.build.outputs.artifact_name }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build, scan, and export container
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      image_id: ${{ steps.build-image.outputs.image_id }}
+      image_ref: ${{ steps.build-image.outputs.image_ref }}
+      artifact_name: ${{ steps.validate-inputs.outputs.artifact_name }}
+    steps:
+      - name: Harden runner (egress audit)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+          allowed-endpoints: |
+            api.github.com:443
+            objects.githubusercontent.com:443
+            objects-origin.githubusercontent.com:443
+            github.com:443
+            releases.githubusercontent.com:443
+            github-cloud.s3.amazonaws.com:443
+            objects-production.global.ssl.fastly.net:443
+            codeload.github.com:443
+            registry-1.docker.io:443
+            production.cloudflare.docker.com:443
+            pypi.org:443
+            files.pythonhosted.org:443
+
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate container inputs
+        id: validate-inputs
+        env:
+          IMAGE_NAME: ${{ inputs.image-name }}
+          IMAGE_TAG: ${{ inputs.image-tag }}
+          DOCKERFILE: ${{ inputs.dockerfile }}
+          BUILD_CONTEXT: ${{ inputs.context }}
+          SEVERITY: ${{ inputs.severity }}
+          IMAGE_RETENTION: ${{ inputs.artifact-retention-days }}
+          SBOM_RETENTION: ${{ inputs.sbom-retention-days }}
+          ARTIFACT_NAME: ${{ inputs.artifact-name }}
+          SBOM_ARTIFACT_NAME: ${{ inputs.sbom-artifact-name }}
+        run: |
+          set -euo pipefail
+          [[ "$IMAGE_NAME" =~ ^[a-z0-9]+([._/-][a-z0-9]+)*$ ]] || { echo "::error::image-name must be a valid lowercase Docker image name."; exit 2; }
+          [[ "$IMAGE_TAG" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] || { echo "::error::image-tag is invalid."; exit 2; }
+          [[ "$ARTIFACT_NAME" =~ ^[A-Za-z0-9_.-]{1,128}$ ]] || { echo "::error::artifact-name is invalid."; exit 2; }
+          [[ "$SBOM_ARTIFACT_NAME" =~ ^[A-Za-z0-9_.-]{1,128}$ ]] || { echo "::error::sbom-artifact-name is invalid."; exit 2; }
+          [[ -f "$DOCKERFILE" ]] || { echo "::error::Dockerfile not found: $DOCKERFILE"; exit 2; }
+          [[ -d "$BUILD_CONTEXT" ]] || { echo "::error::Build context not found: $BUILD_CONTEXT"; exit 2; }
+          [[ -n "$SEVERITY" ]] || { echo "::error::At least one Trivy severity is required."; exit 2; }
+          IFS=',' read -ra severities <<< "$SEVERITY"
+          for severity in "${severities[@]}"; do
+            case "$severity" in
+              UNKNOWN|LOW|MEDIUM|HIGH|CRITICAL) ;;
+              *) echo "::error::Invalid Trivy severity: $severity"; exit 2 ;;
+            esac
+          done
+          [[ "$IMAGE_RETENTION" =~ ^[0-9]+$ ]] && (( IMAGE_RETENTION >= 1 && IMAGE_RETENTION <= 90 )) || { echo "::error::Image artifact retention must be between 1 and 90 days."; exit 2; }
+          [[ "$SBOM_RETENTION" =~ ^[0-9]+$ ]] && (( SBOM_RETENTION >= 1 && SBOM_RETENTION <= 90 )) || { echo "::error::SBOM artifact retention must be between 1 and 90 days."; exit 2; }
+          echo "artifact_name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Build Docker image
+        id: build-image
+        env:
+          IMAGE_NAME: ${{ inputs.image-name }}
+          IMAGE_TAG: ${{ inputs.image-tag }}
+          DOCKERFILE: ${{ inputs.dockerfile }}
+          BUILD_CONTEXT: ${{ inputs.context }}
+        run: |
+          set -euo pipefail
+          image_ref="${IMAGE_NAME}:${IMAGE_TAG}"
+          docker build -t "$image_ref" -f "$DOCKERFILE" "$BUILD_CONTEXT"
+          image_id="$(docker image inspect "$image_ref" --format='{{.Id}}')"
+          echo "image_id=$image_id" >> "$GITHUB_OUTPUT"
+          echo "image_ref=$image_ref" >> "$GITHUB_OUTPUT"
+
+      - name: Scan built image with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          image-ref: ${{ inputs.image-name }}:${{ inputs.image-tag }}
+          severity: ${{ inputs.severity }}
+          exit-code: "1"
+          ignore-unfixed: true
+        env:
+          TRIVY_DISABLE_VEX_NOTICE: "true"
+
+      - name: Generate image SBOM
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          image-ref: ${{ inputs.image-name }}:${{ inputs.image-tag }}
+          format: cyclonedx
+          output: sbom-image.cyclonedx.json
+          ignore-unfixed: true
+        env:
+          TRIVY_DISABLE_VEX_NOTICE: "true"
+
+      - name: Upload image SBOM
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ inputs.sbom-artifact-name }}
+          path: sbom-image.cyclonedx.json
+          if-no-files-found: error
+          retention-days: ${{ inputs.sbom-retention-days }}
+
+      - name: Export scanned image
+        env:
+          IMAGE_REF: ${{ inputs.image-name }}:${{ inputs.image-tag }}
+        run: docker save "$IMAGE_REF" -o image.tar
+
+      - name: Upload scanned image
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: image.tar
+          if-no-files-found: error
+          retention-days: ${{ inputs.artifact-retention-days }}
